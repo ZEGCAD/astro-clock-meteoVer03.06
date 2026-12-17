@@ -1,0 +1,3264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Horloge astronomique par pays</title>
+
+<!-- Librairie SunCalc pour position réelle du Soleil / Lune -->
+<script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
+<!--https://unpkg.com/suncalc@1.9.0/suncalc.js-->
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+        background: #000000;
+        color: #f5f5f5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    header {
+        margin-top: 20px;
+        text-align: center;
+    }
+@media (max-width: 768px) {
+    /* Remplacez l'ancien bloc #controls par celui-ci */
+#controls {
+    position: fixed;   /* Fixe les boutons sur l'écran */
+    bottom: 2rem;      /* À 2rem du bas */
+    left: 20rem;       /* À 20rem de la gauche comme demandé */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* Aligne les boutons à gauche du bloc */
+    gap: 10px;
+    z-index: 1001;     /* Pour passer devant l'horloge */
+    margin: 0;
+}
+}
+   /* Positionnement des boutons Menu, Vitesse et Réglages prière */
+#controls {
+    position: fixed;   /* Fixe les contrôles par rapport à l'écran */
+    top: 2rem;      /* Position vers le bas */
+    left: 1rem;       /* Position à 20rem de la gauche comme demandé */
+    align-items: flex-start; /* Aligne les boutons à gauche dans leur conteneur */
+    z-index: 1001;     /* S'assure qu'ils restent au-dessus du reste */
+    margin: 0;
+}
+
+/* On s'assure que les lignes de boutons s'alignent bien */
+.control-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+    select, input[type="date"] {
+        padding: 6px 10px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        font-size: 14px;
+    }
+
+    #info {
+        font-size: 13px;
+        margin-top: 5px;
+        text-align: center;
+    }
+/* RADIO CORAN PRO */
+    .radio-wrapper-draggable {
+        width: 100%;
+        max-width: 600px;
+        margin-top: 6px;
+        position: static;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        z-index: 10;
+    }
+
+    .radio-player {
+        background: #0a0a0a;
+        border: 1px solid #222;
+        padding: 8px 12px 10px;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 100%;
+        text-align: center;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        cursor: default;
+        user-select: none;
+    }
+
+    .radio-player-header {
+        cursor: default;
+        padding: 4px 0 2px;
+    }
+
+    .radio-player-title {
+        color: var(--main-green);
+        font-weight: bold;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    #radioSelect {
+        width: 100%;
+        background: #111;
+        color: white;
+        border: 1px solid #333;
+        padding: 7px;
+        border-radius: 10px;
+        outline: none;
+        cursor: pointer;
+        font-size: 0.8rem;
+        margin-bottom: 8px;
+    }
+
+    .radio-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .btn-radio {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid #333;
+        color: white;
+        border-radius: 10px;
+        padding: 6px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition: 0.3s;
+    }
+
+    .btn-radio:hover {
+        background: var(--main-green);
+        border-color: var(--main-green);
+    }
+
+    #recordBtn {
+        grid-column: span 2;
+        font-weight: bold;
+        border: 1px dashed #555;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .recording-active {
+        background: var(--record-red) !important;
+        border-color: #ff5252 !important;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(183,28,28,0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(183,28,28,0); }
+        100% { box-shadow: 0 0 0 0 rgba(183,28,28,0); }
+    }
+
+    .volume-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: rgba(255,255,255,0.03);
+        padding: 7px;
+        border-radius: 12px;
+    }
+
+    input[type=range] {
+        accent-color: var(--main-green);
+        cursor: pointer;
+        width: 120px;
+    }
+
+    .mute-btn {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        font-size: 1.1rem;
+    }
+
+    .radio-status {
+        margin-top: 6px;
+        font-size: 0.72rem;
+        color: var(--text-gray);
+        min-height: 1.2em;
+    }
+
+    #timer {
+        font-family: monospace;
+        font-weight: bold;
+        color: #ff5252;
+        display: none;
+    }
+
+    @media (min-width: 1100px) {
+        .radio-wrapper-draggable {
+            position: fixed;
+            bottom: 10px;
+            left: 150px;
+            width: auto;
+            max-width: 600px;
+            margin-top: 0;
+            transform: none;
+            z-index: 1000;
+        }
+
+        .radio-player-header {
+            cursor: move;
+        }
+    }
+
+   /* Remplacez l'ancien bloc canvas par celui-ci */
+canvas {
+    display: block;
+    margin: 0 auto;
+    /* diamite d 'horloge On s'assure que le canvas n'est pas trop grand */
+    max-width: 65vw; 
+    max-height: 95vh;
+    width: auto;
+    height: auto;
+    /* On le descend un peu pour libérer le haut */
+    margin-top: 1px; 
+    position: relative;
+    z-index: 1; /* L'horloge est au fond */
+}
+    
+
+    footer {
+        font-size: 11px;
+        opacity: 0.7;
+        margin-bottom: 15px;
+    }
+
+    :root {
+        --main-green: #1b5e20;
+        --text-gray: #aaa;
+        --record-red: #b71c1c;
+    }
+
+    .adj-btn {
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+        padding: 2px 8px;
+        font-size: 0.8rem;
+		top: 10rem
+		left:50rem
+    }
+
+   
+    /* POPUPS ALARME + POPUP MENU REGLAGES */
+    /* POPUPS ALARME + POPUP MENU REGLAGES */
+.alarm-popup-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    justify-content: flex-start; /* au lieu de center */
+    align-items: center;
+    z-index: 9999;
+}  
+
+   .alarm-field {
+        margin-bottom: 10px;
+        display: flex;
+        flex-direction: column;
+        font-size: 0.9rem;
+    }
+
+    .alarm-field label {
+        margin-bottom: 3px;
+    }
+
+    .alarm-field select,
+    .alarm-field input[type="number"],
+    .alarm-field input[type="text"],
+    .alarm-field input[type="time"],
+    .alarm-field input[type="file"],
+    .alarm-field input[type="range"] {
+        background: #222;
+        color: #eee;
+        border-radius: 8px;
+        border: 1px solid #444;
+        padding: 5px 8px;
+        outline: none;
+    } 
+
+    @media (min-width: 1100px) {
+        .radio-wrapper-draggable {
+            position: fixed;
+            bottom: 10px;
+            left: 150px;
+            width: auto;
+            max-width: 600px;
+            margin-top: 0;
+            transform: none;
+            z-index: 1000;
+        }
+
+        .radio-player-header {
+            cursor: move;
+        }
+    }
+
+    /* MASQUER L'ANCIEN PANNEAU (date / pays / mode heure) TOUT EN LE CONSERVANT POUR LE JS */
+    .legacy-controls {
+        display: none !important;
+    }
+	#info {
+    display: none !important;
+}
+#weather-sidebar {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 180px; /* Plus étroit pour ne pas masquer l'horloge */
+    background: rgba(0, 0, 0, 0.75); /* Noir transparent */
+    backdrop-filter: blur(8px);    /* Effet de verre flou */
+    border: 1px solid #444;
+    border-radius: 15px;
+    padding: 15px;
+    z-index: 9999;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: white;
+}
+
+.w-header { text-align: center; margin-bottom: 10px; }
+.w-temp-main { font-size: 2.2rem; font-weight: bold; color: #58a6ff; }
+.w-title { font-size: 0.7rem; color: #888; letter-spacing: 1px; margin: 10px 0 5px; }
+
+.forecast-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.item-icon { font-size: 1.3rem; width: 30px; text-align: center; }
+.item-time { font-size: 0.8rem; color: #ccc; }
+.item-temp { font-weight: bold; font-size: 0.9rem; }
+
+ /* Barre de progression verticale pour le temps restant jusqu'à la prochaine prière */
+.prayer-progress-bar {
+    position: fixed;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 60px;
+    height: 400px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 30px;
+    border: 2px solid #333;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 5px;
+    z-index: 1000;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+.prayer-progress-container {
+    position: relative;
+    width: 20px;
+    height: 280px;
+    background: #1a1a1a;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+.prayer-progress-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(to top, #00c853, #69f0ae);
+    border-radius: 10px;
+    transition: height 1s ease;
+}
+
+.prayer-current-name {
+    color: #69f0ae;
+    font-size: 0.7rem;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.prayer-next-name {
+    color: #fff;
+    font-size: 0.65rem;
+    text-align: center;
+    margin-top: 5px;
+}
+
+.prayer-time-remaining {
+    color: #ffd54f;
+    font-size: 0.9rem;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 8px;
+}
+
+.prayer-next-time {
+    color: #888;
+    font-size: 0.6rem;
+    text-align: center;
+}
+
+.prayer-icon {
+    font-size: 1.5rem;
+    margin-bottom: 5px;
+}
+
+/* Canvas d'étoiles en arrière-plan */
+#starsCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 70%;
+    z-index: -1;
+    pointer-events: none;
+	transform: scale(1.5);
+}
+
+/* ============================
+   WIDGET POPUP POUR L'ACTION DE PRIÈRE
+   ============================ */
+#prayerActionWidget {
+    position: fixed;
+    right: 50px;
+    bottom: 20px;
+	 transform: translateX(-100%); /* centre horizontalement */
+    right: auto;
+    top: auto;
+    width: 460px;
+    background: rgba(0, 0, 0, 0.9);
+    border-radius: 16px;
+    border: 1px solid #444;
+    padding: 12px 14px 16px;
+    z-index: 10000;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.7);
+    display: none; /* caché par défaut */
+    color: #fff;
+    font-family: Arial, sans-serif;
+}
+
+.paw-title {
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 6px;
+    color: #69f0ae;
+    text-align: center;
+}
+
+.paw-timer {
+    font-family: monospace;
+    font-size: 1.2rem;
+    text-align: center;
+    margin-bottom: 6px;
+    color: #ffd54f;
+}
+
+#pawSlider {
+    width: 100%;
+    accent-color: #69f0ae;
+}
+
+.paw-label {
+    font-size: 0.75rem;
+    text-align: center;
+    margin-top: 4px;
+    color: #ccc;
+}
+/*ajoute du style pour l’aligner à droite de la barre, près du temps restant */
+#prayerListSidebar {
+    position: fixed;
+    left: 80px;           /* ajuste pour placer près de la barre */
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border-radius: 12px;
+    padding: 0;
+    z-index: 1000;
+    color: #fff;
+    font-size: 2.4rem;
+    min-width: 160px;
+}
+
+/* Une card par prière */
+.prayer-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid #22c55e;          /* bordure verte par défaut */
+    background: rgba(0, 0, 0, 0.85);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.prayer-list-item:last-child {
+    margin-bottom: 0;
+}
+
+.prayer-list-name {
+    font-weight: 600;
+}
+
+.prayer-list-time {
+    font-family: monospace;
+}
+
+/* Shorouk / Sunrise : bordure jaune */
+.prayer-list-sun {
+    border-color: #facc15;
+}
+
+/* Animation pour la prochaine prière */
+.prayer-list-next {
+    border-color: #f97316;
+    background: rgba(249, 115, 22, 0.15);
+    animation: nextPrayerBlink 1.2s infinite;
+}
+
+/* Effet de pulsation (opacité + glow) */
+@keyframes nextPrayerBlink {
+    0% {
+        box-shadow: 0 0 0px rgba(249, 115, 22, 0.0);
+        background: rgba(249, 115, 22, 0.08);
+    }
+    50% {
+        box-shadow: 0 0 12px rgba(249, 115, 22, 0.8);
+        background: rgba(249, 115, 22, 0.22);
+    }
+    100% {
+        box-shadow: 0 0 0px rgba(249, 115, 22, 0.0);
+        background: rgba(249, 115, 22, 0.08);
+    }
+}
+/* =========================
+   WIDGET PHASE DE LA LUNE
+   ========================= */
+#moon-widget {
+    position: fixed;
+    top: 20px;
+    right: 240px; /* décale à droite des contrôles, ajuste si besoin */
+    width: 120px;
+    background: rgba(0, 0, 0, 0.8);
+    border-radius: 14px;
+    border: 1px solid #555;
+    padding: 12px;
+    color: #fff;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    z-index: 9999;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+}
+
+#moon-title {
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-align: center;
+    color: #fbbf24;
+    margin-bottom: 6px;
+}
+
+#moon-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+#moon-emoji {
+    font-size: 4.4rem;
+}
+
+#moon-percent {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #60a5fa;
+	text-align: left;
+}
+
+#moon-phase-text {
+    font-size: 0.8rem;
+    text-align: right;
+    margin-bottom: 6px;
+    color: #e5e7eb;
+}
+
+#moon-rise-set {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 0.7rem;
+    margin-bottom: 6px;
+    color: #d1d5db;
+	text-align: right;
+}
+
+#moon-extra {
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 4px;
+    font-size: 0.7rem;
+    color: #9ca3af;
+	text-align: right;
+}
+
+#moon-age, #moon-next {
+    margin-top: 2px;
+}
+
+/* Un peu plus petit sur mobile */
+@media (max-width: 768px) {
+    #moon-widget {
+        top: auto;
+        bottom: 10px;
+        left: 10px;
+        width: 190px;
+        font-size: 0.75rem;
+    }
+
+    #moon-emoji {
+        font-size: 2rem;
+    }
+
+    #moon-percent {
+        font-size: 1.2rem;
+    }
+}
+</style>
+</head>
+<body>
+
+<!-- Barre de progression verticale pour les prières -->
+<div class="prayer-progress-bar" id="prayerProgressBar">
+<div id="prayerListSidebar"></div>
+    <div class="prayer-icon">🕋</div>
+    <div class="prayer-current-name" id="currentPrayerName">--</div>
+    <div class="prayer-progress-container">
+        <div class="prayer-progress-fill" id="prayerProgressFill" style="height: 50%;"></div>
+    </div>
+    <div class="prayer-time-remaining" id="prayerTimeRemaining">--:--</div>
+    <div class="prayer-next-name" id="nextPrayerLabel">Prochaine</div>
+    <div class="prayer-next-name" id="nextPrayerName">--</div>
+    <div class="prayer-next-time" id="nextPrayerTime">--:--</div>
+</div>
+
+<!-- WIDGET POPUP TEMPS DE PRIÈRE (NOUVEAU) -->
+<div id="prayerActionWidget">
+  <div class="paw-title" id="pawPrayerName">--</div>
+  <div class="paw-timer" id="pawTimeLeft">--:--</div>
+  <input type="range" id="pawSlider" min="0" max="100" value="100" />
+  <div class="paw-label" id="pawLabel">Temps restant pour accomplir la prière</div>
+</div>
+
+<header>
+  <!--  <h1 id="titleText">Horloge astronomique géocentrique</h1>-->    
+</header>
+
+<section id="controls">
+    <!-- Bouton POPUP GLOBAL REGLAGES -->
+    <div class="control-row">
+        <button class="adj-btn" id="openSettingsBtn">☰ Menu / Réglages</button>
+        <button class="adj-btn" id="realTimeBtn">⏱ Vitesse réelle</button>
+    </div>
+	<!-- NOUVEAU : bouton Retour au temps actuel sous Vitesse réelle -->
+    <div class="control-row">
+        <button class="adj-btn" id="settingsNowBtn">Retour au temps actuel</button>
+    </div>
+
+    <!-- Ancien panneau (conservé, mais piloté aussi par le popup) -->
+    <div class="control-row legacy-controls">
+        <label for="dateSelect" id="dateLabel">Date&nbsp;:</label>
+        <input type="date" id="dateSelect">
+    </div>
+    <div class="control-row legacy-controls">
+        <label for="countrySelect" id="countryLabel">Pays&nbsp;:</label>
+        <select id="countrySelect">
+          
+<!-- MAROC -->
+    
+    <option value="Casablanca"  data-lat="33.57" data-lon="-7.58" data-offset="0" data-lang="ar">
+        (Maroc Casablanca)
+    </option>
+	<option value="Bouskour" data-lat="33.44" data-lon="-7.64" data-offset="0" data-lang="ar">
+        (Maroc Bouskoura)
+    </option>
+    <option value="Rabat" data-lat="34.02" data-lon="-6.83" data-offset="0" data-lang="ar">
+        (Maroc Rabat)
+    </option>
+    <option value="El Hajeb" data-lat="33.6933" data-lon="-5.3722" data-offset="0" data-lang="ar">
+    (Maroc El Hajeb)
+</option>
+<option value="Al Hoceïma" data-lat="35.2517" data-lon="-3.9372" data-offset="0" data-lang="ar">
+    (Maroc Al Hoceïma)
+</option>
+<option value="Azrou" data-lat="33.4344" data-lon="-5.2217" data-offset="0" data-lang="ar">
+    (Maroc Azrou)
+</option>
+<option value="Beni Mellal" data-lat="32.3373" data-lon="-6.3498" data-offset="0" data-lang="ar">
+    (Maroc Beni Mellal)
+</option>
+<option value="Berkane" data-lat="34.9186" data-lon="-2.32" data-offset="0" data-lang="ar">
+    (Maroc Berkane)
+</option>
+<option value="Berrechid" data-lat="33.2675" data-lon="-7.5875" data-offset="0" data-lang="ar">
+    (Maroc Berrechid)
+</option>
+<option value="Boujdour" data-lat="26.1286" data-lon="-14.4847" data-offset="0" data-lang="ar">
+    (Maroc Boujdour)
+</option>
+<option value="Bouskoura" data-lat="33.4465" data-lon="-7.6528" data-offset="0" data-lang="ar">
+    (Maroc Bouskoura)
+</option>
+<option value="Casablanca" data-lat="33.5731" data-lon="-7.5898" data-offset="0" data-lang="ar">
+    (Maroc Casablanca)
+</option>
+<option value="Dakhla" data-lat="23.6848" data-lon="-15.957" data-offset="0" data-lang="ar">
+    (Maroc Dakhla)
+</option>
+<option value="El Jadida" data-lat="33.2568" data-lon="-8.508" data-offset="0" data-lang="ar">
+    (Maroc El Jadida)
+</option>
+<option value="Errachidia" data-lat="31.9314" data-lon="-4.4222" data-offset="0" data-lang="ar">
+    (Maroc Errachidia)
+</option>
+<option value="Essaouira" data-lat="31.5085" data-lon="-9.7595" data-offset="0" data-lang="ar">
+    (Maroc Essaouira)
+</option>
+<option value="Fès" data-lat="34.0331" data-lon="-5.0003" data-offset="0" data-lang="ar">
+    (Maroc Fès)
+</option>
+<option value="Guelmim" data-lat="28.987" data-lon="-10.0574" data-offset="0" data-lang="ar">
+    (Maroc Guelmim)
+</option>
+<option value="Ifrane" data-lat="33.5333" data-lon="-5.1167" data-offset="0" data-lang="ar">
+    (Maroc Ifrane)
+</option>
+<option value="Kénitra" data-lat="34.261" data-lon="-6.5802" data-offset="0" data-lang="ar">
+    (Maroc Kénitra)
+</option>
+<option value="Khémisset" data-lat="33.8243" data-lon="-6.0663" data-offset="0" data-lang="ar">
+    (Maroc Khémisset)
+</option>
+<option value="Khénifra" data-lat="32.9391" data-lon="-5.6671" data-offset="0" data-lang="ar">
+    (Maroc Khénifra)
+</option>
+<option value="Khouribga" data-lat="32.886" data-lon="-6.9209" data-offset="0" data-lang="ar">
+    (Maroc Khouribga)
+</option>
+<option value="Laâyoune" data-lat="27.15" data-lon="-13.1997" data-offset="0" data-lang="ar">
+    (Maroc Laâyoune)
+</option>
+<option value="Larache" data-lat="35.1932" data-lon="-6.1557" data-offset="0" data-lang="ar">
+    (Maroc Larache)
+</option>
+<option value="Marrakech" data-lat="31.6295" data-lon="-7.9811" data-offset="0" data-lang="ar">
+    (Maroc Marrakech)
+</option>
+<option value="Martil" data-lat="35.6278" data-lon="-5.275" data-offset="0" data-lang="ar">
+    (Maroc Martil)
+</option>
+<option value="Meknès" data-lat="33.895" data-lon="-5.5547" data-offset="0" data-lang="ar">
+    (Maroc Meknès)
+</option>
+<option value="Mohammédia" data-lat="33.686" data-lon="-7.3829" data-offset="0" data-lang="ar">
+    (Maroc Mohammédia)
+</option>
+<option value="Nador" data-lat="35.1681" data-lon="-2.9336" data-offset="0" data-lang="ar">
+    (Maroc Nador)
+</option>
+<option value="Ouarzazate" data-lat="30.9167" data-lon="-6.9167" data-offset="0" data-lang="ar">
+    (Maroc Ouarzazate)
+</option>
+<option value="Ouezzane" data-lat="34.7971" data-lon="-5.5785" data-offset="0" data-lang="ar">
+    (Maroc Ouezzane)
+</option>
+<option value="Oujda" data-lat="34.6814" data-lon="-1.9086" data-offset="0" data-lang="ar">
+    (Maroc Oujda)
+</option>
+<option value="Rabat" data-lat="34.0209" data-lon="-6.8416" data-offset="0" data-lang="ar">
+    (Maroc Rabat)
+</option>
+<option value="Safi" data-lat="32.2994" data-lon="-9.2372" data-offset="0" data-lang="ar">
+    (Maroc Safi)
+</option>
+<option value="Salé" data-lat="34.0531" data-lon="-6.7985" data-offset="0" data-lang="ar">
+    (Maroc Salé)
+</option>
+<option value="Settat" data-lat="33.001" data-lon="-7.616" data-offset="0" data-lang="ar">
+    (Maroc Settat)
+</option>
+<option value="Sidi Ifni" data-lat="29.3797" data-lon="-10.1712" data-offset="0" data-lang="ar">
+    (Maroc Sidi Ifni)
+</option>
+<option value="Sidi Kacem" data-lat="34.2266" data-lon="-5.7129" data-offset="0" data-lang="ar">
+    (Maroc Sidi Kacem)
+</option>
+<option value="Tanger" data-lat="35.7595" data-lon="-5.834" data-offset="0" data-lang="ar">
+    (Maroc Tanger)
+</option>
+<option value="Taza" data-lat="34.209" data-lon="-4.0083" data-offset="0" data-lang="ar">
+    (Maroc Taza)
+</option>
+<option value="Tétouan" data-lat="35.5785" data-lon="-5.3684" data-offset="0" data-lang="ar">
+    (Maroc Tétouan)
+</option>
+<option value="Tiznit" data-lat="29.6974" data-lon="-9.7316" data-offset="0" data-lang="ar">
+    (Maroc Tiznit)
+</option>
+
+    <!-- ARABIE SAOUDITE -->
+    <option value="SA" data-lat="24.4686" data-lon="39.6142" data-offset="3" data-lang="ar">
+        Arabie Saoudite (Médine)
+    </option>
+    <option value="SA" data-lat="21.4225" data-lon="39.8262" data-offset="3" data-lang="ar">
+        Arabie Saoudite (La Mecque)
+    </option>
+
+    <!-- MALI -->
+    <option value="ML" data-lat="12.6392" data-lon="-8.0029" data-offset="0" data-lang="fr">
+        Mali (Bamako)
+    </option>
+
+    <!-- FRANCE -->
+    <option value="FR" data-lat="48.8566" data-lon="2.3522" data-offset="1" data-lang="fr">
+        France (Paris)
+    </option>
+    <option value="FR" data-lat="43.2965" data-lon="5.3698" data-offset="1" data-lang="fr">
+        France (Marseille)
+    </option>
+
+    <!-- ALGÉRIE -->
+    <option value="DZ" data-lat="36.7538" data-lon="3.0588" data-offset="1" data-lang="ar">
+        Algérie (Alger)
+    </option>
+    <option value="DZ" data-lat="35.6971" data-lon="-0.6308" data-offset="1" data-lang="ar">
+        Algérie (Oran)
+    </option>
+
+    <!-- TUNISIE -->
+    <option value="TN" data-lat="36.8065" data-lon="10.1815" data-offset="1" data-lang="ar">
+        Tunisie (Tunis)
+    </option>
+
+    <!-- SÉNÉGAL -->
+    <option value="SN" data-lat="14.7167" data-lon="-17.4677" data-offset="0" data-lang="fr">
+        Sénégal (Dakar)
+    </option>
+            <option value="MA" data-lat="33.5731" data-lon="-7.5898" data-offset="0" data-lang="ar">
+                Maroc (Casablanca)
+            </option>
+            <option value="CA" data-lat="45.5017" data-lon="-73.5673" data-offset="-5" data-lang="fr">
+                Canada (Montréal)
+            </option>
+            <option value="BR" data-lat="-23.5505" data-lon="-46.6333" data-offset="-3" data-lang="en">
+                Brésil (São Paulo)
+            </option>
+            <option value="JP" data-lat="35.6895" data-lon="139.6917" data-offset="9" data-lang="en">
+                Japon (Tokyo)
+            </option>
+        </select>
+    </div>
+
+    <!-- Choix heure d’hiver / heure d’été -->
+    <div class="control-row legacy-controls">
+        <label for="timeMode" id="timeModeLabel">Heure&nbsp;:</label>
+        <select id="timeMode">
+            <option value="standard" id="modeStandardOption">Hiver (standard)</option>
+            <option value="summer" id="modeSummerOption">Été (+1h)</option>
+        </select>
+    </div>
+
+    <div id="info"></div>
+</section>
+<canvas id="astroClock" width="800" height="800"></canvas>
+
+<!-- POPUP GLOBAL REGLAGES (menu) -->
+<div id="settingsPopup" class="alarm-popup-overlay" style="display:none;">
+    <div class="alarm-popup">
+        <h3 style="margin-top:0;" id="settingsTitle">Réglages horloge</h3>
+
+        <div class="alarm-field">
+            <label id="settingsCountryLabel">Pays</label>
+            <select id="settingsCountrySelect"></select>
+        </div>
+
+        <div class="alarm-field">
+            <label id="settingsDateLabel">Date</label>
+            <input type="date" id="settingsDateInput">
+        </div>
+
+        <div class="alarm-field">
+            <label id="settingsTimeModeLabel">Heure (été / hiver)</label>
+            <select id="settingsTimeModeSelect">
+                <option value="summer" id="settingsSummerOption">Été (+1h)</option>
+				<option value="standard" id="settingsStandardOption">Hiver (standard)</option>
+            </select>
+        </div>
+
+        <div class="alarm-field">
+            <label id="settingsSpeedLabel">Vitesse du temps</label>
+            <input type="range" id="speedSlider" min="-10" max="20000" step="0.1" value="1">
+            <span style="font-size:0.8rem;" id="speedValueLabel">1× (réel)</span>
+        </div>
+
+        <div class="alarm-field">
+            <label id="settingsLangLabel">Langue de l’interface</label>
+            <select id="uiLangSelect">
+                <option value="auto" id="langAutoOption">Auto (selon pays)</option>
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+            </select>
+        </div>
+        <div class="alarm-field">
+            <label>Décalage calendrier Hijri</label>
+            <div style="display:flex; gap:8px; justify-content:flex-start; margin-top:4px;">
+                <button class="adj-btn" onclick="adjustHijriOffset(-1)">Hijri -1</button>
+                <button class="adj-btn" onclick="adjustHijriOffset(1)">Hijri +1</button>
+            </div>
+        </div>
+        <div style="margin-top:12px; text-align:right;">
+            <button class="adj-btn" id="settingsCancelBtn">Fermer</button>
+        </div>
+    </div>
+</div>
+
+<div id="weather-sidebar">
+    <div class="w-header">
+        <div id="w-city" style="font-weight: bold;">--</div>
+        <div id="w-temp" class="w-temp-main">--°</div>
+    </div>
+    
+    <!-- IDs ajoutés pour pouvoir traduire les titres météo -->
+    <div class="w-title" id="w-hourly-title">PROCHAINES HEURES</div>
+    <div id="hourly-list"></div>
+    
+    <div class="w-title" id="w-weekly-title">7 JOURS PROCHAINS</div>
+    <div id="weekly-list"></div>
+</div>
+
+<div class="starsCanvas">
+<canvas id="starsCanvas"></canvas>
+<!-- WIDGET PHASE DE LA LUNE -->
+<div id="moon-widget">
+    <div id="moon-title">Phase de la Lune</div>
+    <div id="moon-main">
+        <div id="moon-emoji">🌕</div>
+        <div id="moon-percent">--%</div>
+    </div>
+    <div id="moon-phase-text">--</div>
+    <div id="moon-rise-set">
+        <div id="moon-rise">Lever : --:--</div>
+        <div id="moon-set">Coucher : --:--</div>
+    </div>
+    <div id="moon-extra">
+        <div id="moon-age">Âge lunaire : -- j</div>
+        <div id="moon-next">Prochaine phase majeure : --</div>
+    </div>
+</div>
+<script>
+
+
+/**
+ * -------------------------
+ * GESTION LANGUES / TRADUCTION UI
+ * -------------------------
+ */
+let currentLang = 'fr';      // langue effective de l’interface
+let uiLangMode = 'auto';    // 'auto' ou 'fr'/'en'/'ar'
+
+// Pays -> langue auto
+function getLangForCountryCode(code) {
+    switch (code) {
+         case 'MA': return 'ar';
+        case 'DZ': return 'ar';
+        case 'TN': return 'ar';
+        case 'SA': return 'ar';
+        case 'FR': return 'fr';
+        case 'CA': return 'fr';
+        case 'SN': return 'fr';
+        case 'ML': return 'fr';
+        case 'BR': return 'en';
+        case 'JP': return 'en';
+        default:   return 'ar';
+    }
+}
+
+// Traductions interface
+const uiTranslations = {
+    fr: {
+        title: "Horloge astronomique géocentrique",
+        subtitle: "Choisissez un pays : l’horloge s’ajuste à l’heure locale, au fuseau, à la latitude, avec une Lune réaliste.",
+        date: "Date :",
+        country: "Pays :",
+        timeMode: "Heure :",
+        modeStandard: "Hiver (standard)",
+        modeSummer: "Été (+1h)",
+        footer: "Horloge astronomique – Soleil (aiguille 24h) + Lune (SunCalc) + jour/nuit SunCalc.",
+        infoCountry: "Pays",
+        infoLocalTime: "Heure locale",
+        infoModeSummer: "été",
+        infoModeStandard: "standard",
+        soundSourceLabel: "Source du son",
+        buzzerOption: "Buzzer intégré",
+        urlOption: "Fichier audio (URL)",
+        localOption: "Fichier audio local",
+        radioOption: "Radio en cours",
+        cancelBtn: "Annuler",
+        okBtn: "OK",
+        settingsTitle: "Réglages horloge",
+        settingsCountryLabel: "Pays",
+        settingsDateLabel: "Date",
+        settingsTimeModeLabel: "Heure (été / hiver)",
+        settingsSpeedLabel: "Vitesse du temps",
+        settingsLangLabel: "Langue de l’interface",
+        langAutoOption: "Auto (selon pays)",
+        settingsCancelBtn: "Fermer",
+        menuButton: "☰ Menu / Réglages",
+        realTimeBtn: "⏱ Vitesse réelle",
+		settingsNowBtn: "Retour au temps actuel",
+		noonLabel: "MIDI",
+        midnightLabel: "MINUIT",
+        speedLabel: (v) => `${v.toFixed(1)}×`,
+        // >>> TITRES MÉTÉO <<<
+        wHourlyTitle: "PROCHAINES HEURES",
+		// >>> LUNE <<<
+        moonTitle: "Phase de la Lune",
+        moonRiseLabel: "Lever",
+        moonSetLabel: "Coucher",
+        moonAgeLabel: "Âge lunaire",
+        moonNextLabel: "Prochaine phase",
+		
+        wWeeklyTitle: "7 JOURS PROCHAINS"
+    },
+    en: {
+        title: "Geocentric astronomical clock",
+        subtitle: "Choose a country: the clock adjusts to local time, time zone, latitude, with a realistic Moon.",
+        date: "Date:",
+        country: "Country:",
+        timeMode: "Time:",
+        modeStandard: "Winter (standard)",
+        modeSummer: "Summer (+1h)",
+        footer: "Astronomical clock – Sun (24h hand) + Moon (SunCalc) + day/night SunCalc.",
+        infoCountry: "Country",
+        infoLocalTime: "Local time",
+        infoModeSummer: "summer",
+        infoModeStandard: "standard",
+        soundSourceLabel: "Sound source",
+        buzzerOption: "Built-in buzzer",
+        urlOption: "Audio file (URL)",
+        localOption: "Local audio file",
+        radioOption: "Current radio",
+        cancelBtn: "Cancel",
+        okBtn: "OK",
+        settingsTitle: "Clock settings",
+        settingsCountryLabel: "Country",
+        settingsDateLabel: "Date",
+        settingsTimeModeLabel: "Time (summer / winter)",
+        settingsSpeedLabel: "Time speed",
+        settingsLangLabel: "Interface language",
+        langAutoOption: "Auto (by country)",
+        settingsCancelBtn: "Close",
+        menuButton: "☰ Menu / Settings",
+        realTimeBtn: "⏱ Real-time speed",
+		noonLabel: "NOON",
+        midnightLabel: "MIDNIGHT",
+        settingsNowBtn: "Back to current time",
+        speedLabel: (v) => `${v.toFixed(1)}×`,
+        // >>> TITRES MÉTÉO <<<
+        wHourlyTitle: "NEXT HOURS",
+		// >>> MOON <<<
+        moonTitle: "Moon phase",
+        moonRiseLabel: "Moonrise",
+        moonSetLabel: "Moonset",
+        moonAgeLabel: "Lunar age",
+        moonNextLabel: "Next major phase",
+        wWeeklyTitle: "NEXT 7 DAYS"
+    },
+    ar: {
+        title: "ساعة فلكية مركزية",
+        subtitle: "اختر دولة: الساعة تتكيف مع التوقيت المحلي، المنطقة الزمنية، خط العرض، مع قمر واقعي.",
+        date: "التاريخ:",
+        country: "الدولة:",
+        timeMode: "الوقت:",
+        modeStandard: "توقيت شتوي (عادي)",
+        modeSummer: "توقيت صيفي (+1 ساعة)",
+        footer: "ساعة فلكية – الشمس (عقرب 24 ساعة) + القمر (SunCalc) + ليل/نهار SunCalc.",
+        infoCountry: "الدولة",
+        infoLocalTime: "الوقت المحلي",
+        infoModeSummer: "صيفي",
+        infoModeStandard: "عادي",
+        soundSourceLabel: "مصدر الصوت",
+        buzzerOption: "منبه داخلي",
+        urlOption: "ملف صوتي (رابط)",
+        localOption: "ملف صوتي محلي",
+        radioOption: "الراديو الحالي",
+        cancelBtn: "إلغاء",
+        okBtn: "موافق",
+        settingsTitle: "إعدادات الساعة",
+        settingsCountryLabel: "الدولة",
+        settingsDateLabel: "التاريخ",
+        settingsTimeModeLabel: "الوقت (صيفي / شتوي)",
+        settingsSpeedLabel: "سرعة الوقت",
+        settingsLangLabel: "لغة الواجهة",
+        langAutoOption: "تلقائي (حسب الدولة)",
+        settingsCancelBtn: "إغلاق",
+        menuButton: "☰ قائمة / إعدادات",
+        realTimeBtn: "⏱ سرعة حقيقية",
+		settingsNowBtn: "العودة إلى الوقت الحالي",
+		noonLabel: "منتصف النهار",
+        midnightLabel: "منتصف الليل",
+        speedLabel: (v) => `${v.toFixed(1)}×`,
+        // >>> TITRES MÉتÉO <<<
+        wHourlyTitle: "الساعات القادمة",
+		 // >>> القمر <<<
+        moonTitle: "مرحلة القمر",
+        moonRiseLabel: "الطلوع",
+        moonSetLabel: "الغروب",
+        moonAgeLabel: "عمر القمر",
+        moonNextLabel: "المرحلة القادمة",
+        wWeeklyTitle: "الأيام السبعة القادمة"
+    }
+};
+
+// Traductions noms des prières
+const translations = {
+    fr: { prayers: ["Fajr", "Shorouk", "Dhuhr", "Asr", "Maghrib", "Isha"], locale: 'fr-FR' },
+    en: { prayers: ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"], locale: 'en-US' },
+    ar: { prayers: ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"], locale: 'ar-EG' }
+};
+
+function applyTranslations() {
+    const t = uiTranslations[currentLang] || uiTranslations.fr;
+
+    document.getElementById('dateLabel').innerText = t.date;
+    document.getElementById('countryLabel').innerText = t.country;
+    document.getElementById('timeModeLabel').innerText = t.timeMode;
+    document.getElementById('modeStandardOption').innerText = t.modeStandard;
+    document.getElementById('modeSummerOption').innerText = t.modeSummer;
+
+    document.getElementById('settingsTitle').innerText = t.settingsTitle;
+    document.getElementById('settingsCountryLabel').innerText = t.settingsCountryLabel;
+    document.getElementById('settingsDateLabel').innerText = t.settingsDateLabel;
+    document.getElementById('settingsTimeModeLabel').innerText = t.settingsTimeModeLabel;
+    document.getElementById('settingsSpeedLabel').innerText = t.settingsSpeedLabel;
+    document.getElementById('settingsLangLabel').innerText = t.settingsLangLabel;
+    document.getElementById('langAutoOption').innerText = t.langAutoOption;
+    document.getElementById('settingsCancelBtn').innerText = t.settingsCancelBtn;
+
+    document.getElementById('openSettingsBtn').innerText = t.menuButton;
+    document.getElementById('realTimeBtn').innerText = t.realTimeBtn;
+
+    document.getElementById('settingsStandardOption').innerText = t.modeStandard;
+    document.getElementById('settingsSummerOption').innerText = t.modeSummer;
+
+    updateSpeedLabel();
+    
+	if (document.getElementById('settingsNowBtn')) {
+        document.getElementById('settingsNowBtn').innerText = t.settingsNowBtn;
+    }
+    if (document.getElementById('settingsNowBtn_top')) {
+        document.getElementById('settingsNowBtn_top').innerText = t.settingsNowBtn;
+    }
+
+    // >>> TITRES METEO <<<
+    if (document.getElementById('w-hourly-title')) {
+        document.getElementById('w-hourly-title').innerText = t.wHourlyTitle || "PROCHAINES HEURES";
+    }
+    if (document.getElementById('w-weekly-title')) {
+        document.getElementById('w-weekly-title').innerText = t.wWeeklyTitle || "7 JOURS PROCHAINS";
+    }
+	
+	// >>> WIDGET LUNE <<<
+    const mt = document.getElementById('moon-title');
+    const mr = document.getElementById('moon-rise');
+    const ms = document.getElementById('moon-set');
+    const ma = document.getElementById('moon-age');
+    const mn = document.getElementById('moon-next');
+    if (mt && mr && ms && ma && mn) {
+        mt.innerText = t.moonTitle || "Phase de la Lune";
+        // Les libellés de base, le contenu détaillé sera mis à jour ailleurs
+        const riseText = t.moonRiseLabel || "Lever";
+        const setText  = t.moonSetLabel || "Coucher";
+        const ageText  = t.moonAgeLabel || "Âge lunaire";
+        const nextText = t.moonNextLabel || "Prochaine phase";
+
+        mr.firstChild && (mr.firstChild.textContent = riseText + " : ");
+        ms.firstChild && (ms.firstChild.textContent = setText  + " : ");
+        ma.firstChild && (ma.firstChild.textContent = ageText + " : ");
+        mn.firstChild && (mn.firstChild.textContent = nextText + " : ");
+    }
+}
+
+function updateCurrentLangFromCountry() {
+    const opt = countrySelect.options[countrySelect.selectedIndex];
+    const countryCode = opt.value;
+    const autoLang = getLangForCountryCode(countryCode);
+    if (uiLangMode === 'auto') {
+        currentLang = autoLang;
+        applyTranslations();
+        // rafraîchir la météo pour refléter la nouvelle langue
+        if (typeof updateWeatherSync === 'function') {
+            updateWeatherSync();
+        }
+    }
+}
+
+/**
+ * =========================
+ * PERSISTENCE DES REGLAGES
+ * =========================
+ */
+
+const PREFS_KEY = 'astro_clock_settings_v1';
+
+let userSettings = {
+    countryValue: null,   // value du <option>
+    timeMode: 'standard', // "standard" | "summer"
+    uiLangMode: 'auto',   // 'auto' | 'fr' | 'en' | 'ar'
+    hijriOffsetDays: 0
+};
+
+function loadUserSettings() {
+    try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+
+        if (saved.countryValue !== undefined) userSettings.countryValue = saved.countryValue;
+        if (saved.timeMode !== undefined) userSettings.timeMode = saved.timeMode;
+        if (saved.uiLangMode !== undefined) userSettings.uiLangMode = saved.uiLangMode;
+        if (saved.hijriOffsetDays !== undefined) {
+            userSettings.hijriOffsetDays = saved.hijriOffsetDays;
+            hijriOffsetDays = saved.hijriOffsetDays;
+        }
+    } catch (e) {
+        console.warn('Impossible de charger les préférences utilisateur', e);
+    }
+}
+
+function saveUserSettings() {
+    try {
+        userSettings.hijriOffsetDays = hijriOffsetDays;
+        localStorage.setItem(PREFS_KEY, JSON.stringify(userSettings));
+    } catch (e) {
+        console.warn('Impossible de sauvegarder les préférences utilisateur', e);
+    }
+}
+
+/**
+ * -------------------------
+ * Utilitaires date / heure
+ * -------------------------
+ */
+
+// Retourne une Date correspondant au fuseau horaire UTC+offset (offset en heures)
+function getLocalDate(utcOffsetHours) {
+    const nowUTC = new Date(Date.now());
+    const localOffsetHours = -nowUTC.getTimezoneOffset() / 60;
+    const delta = utcOffsetHours - localOffsetHours;
+    return new Date(nowUTC.getTime() + delta * 3600 * 1000);
+}
+
+// Convertit une heure (0-24) en angle : 0h=bas, 12h=haut
+function hourToAngle(hour) {
+    const angleDeg = 90 - (hour * 15); // 360° / 24 = 15°
+    return angleDeg * Math.PI / 180;
+}
+
+// Convertit une date locale en date UTC (objet Date)
+function toUTC(dateLocal) {
+    const t = dateLocal.getTime();
+    const offsetMs = dateLocal.getTimezoneOffset() * 60000;
+    return new Date(t + offsetMs);
+}
+
+/**
+ * -------------------------
+ * Soleil & Lune (SunCalc)
+ * -------------------------
+ */
+
+// Données Soleil (pour jour/nuit, lever/coucher)
+function getSunData(dateLocal, lat, lon) {
+    const dateUTC = toUTC(dateLocal);
+
+    const pos = SunCalc.getPosition(dateUTC, lat, lon);
+    const times = SunCalc.getTimes(dateUTC, lat, lon);
+
+    return {
+        altitude: pos.altitude,
+        azimuth: pos.azimuth,
+        sunrise: times.sunrise,
+        sunriseEnd: times.sunriseEnd,
+        sunsetStart: times.sunsetStart,
+        sunset: times.sunset,
+        solarNoon: times.solarNoon
+    };
+}
+function getSeasonName(date) {
+    const month = date.getMonth() + 1;
+    const day   = date.getDate();
+
+    let seasonFr;
+    if      ((month === 12 && day >= 21) || (month === 12  && day <= 31)) seasonFr = "Hiver";
+	else if  ((month === 1 && day >= 1) || (month <= 3  && day < 21)) seasonFr = "Hiver";
+    else if ((month === 3  && day >= 21) || (month <  6  || (month === 6 && day < 21))) seasonFr = "Printemps";
+    else if ((month === 6  && day >= 21) || (month <  9  || (month === 9 && day < 23))) seasonFr = "Été";
+    else seasonFr = "Automne";
+
+    if (currentLang === 'en') {
+        if (seasonFr === "Hiver")      return "Winter";
+        if (seasonFr === "Printemps")  return "Spring";
+        if (seasonFr === "Été")        return "Summer";
+        if (seasonFr === "Automne")    return "Autumn";
+    } else if (currentLang === 'ar') {
+        if (seasonFr === "Hiver")      return "الشتاء";
+        if (seasonFr === "Printemps")  return "الربيع";
+        if (seasonFr === "Été")        return "الصيف";
+        if (seasonFr === "Automne")    return "الخريف";
+    }
+
+    return seasonFr; // par défaut en français
+}
+// Données Lune (position + phase)
+function getMoonData(dateLocal, lat, lon) {
+    const dateUTC = toUTC(dateLocal);
+
+    const moonPos = SunCalc.getMoonPosition(dateUTC, lat, lon);
+    const moonIllum = SunCalc.getMoonIllumination(dateUTC);
+    const moonTimes = SunCalc.getMoonTimes(dateUTC, lat, lon);
+
+    const angleForDial = -moonPos.azimuth;
+
+    return {
+        angle: angleForDial,
+        altitude: moonPos.altitude,
+        azimuth: moonPos.azimuth,
+        distance: moonPos.distance,
+        phaseFraction: moonIllum.fraction,
+        phase: moonIllum.phase,
+        rise: moonTimes.rise,
+        set: moonTimes.set
+    };
+}
+
+/**
+ * -------------------------
+ * Canvas & constantes
+ * -------------------------
+ */
+
+const canvas = document.getElementById("astroClock");
+const ctx = canvas.getContext("2d");
+const W = canvas.width;
+const H = canvas.height;
+const CX = W / 2;
+const CY = H / 2;
+const R = 320; // rayon principal
+
+/**
+ * -------------------------
+ * Cadran extérieur 24h
+ * -------------------------
+ */
+
+function drawOuterRing() {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#f0e2a0";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, R - 2, 0, 2 * Math.PI);
+    ctx.fillStyle = "#1b1b1b";
+    ctx.fill();
+
+    ctx.fillStyle = "#f6f6f6";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "26px Arial";
+// heurs a lexterieur
+    for (let h = 0; h < 24; h++) {
+        const angle = hourToAngle(h);
+        const rText = R + 25;
+        const x = Math.cos(angle) * rText;
+        const y = -Math.sin(angle) * rText;
+        ctx.fillText(String(h), x, y);
+		// ---- NOUVEAU : trait depuis le chiffre vers le centre ----
+        const rStart = R ;  // juste à l'intérieur du grand bord
+        const rEnd   = R + 10;  // longueur du trait vers le centre
+
+        const xStart = Math.cos(angle) * rStart;
+        const yStart = -Math.sin(angle) * rStart;
+        const xEnd   = Math.cos(angle) * rEnd;
+        const yEnd   = -Math.sin(angle) * rEnd;
+
+        ctx.beginPath();
+        ctx.moveTo(xStart, yStart);
+        ctx.lineTo(xEnd, yEnd);
+        ctx.strokeStyle = "#00000"; // blanc légèrement transparent
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        // -----------------------------------------------------------
+    }
+
+    ctx.restore();
+}
+
+/**
+ * -------------------------
+ * Anneau du Zodiaque (simplifié)
+ * -------------------------
+ */
+
+const ZODIAC_SIGNS = [
+    "♈︎ Bélier",
+    "♉︎ Taureau",
+    "♊︎ Gémeaux",
+    "♋︎ Cancer",
+    "♌︎ Lion",
+    "♍︎ Vierge",
+    "♎︎ Balance",
+    "♏︎ Scorpion",
+    "♐︎ Sagittaire",
+    "♑︎ Capricorne",
+    "♒︎ Verseau",
+    "♓︎ Poissons"
+];
+
+function drawZodiacRing(dateLocal) {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const innerRadius = R - 50;
+    const outerRadius = R - 10;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, outerRadius, 0, 2 * Math.PI);
+    ctx.arc(0, 0, innerRadius, 0, 2 * Math.PI, true);
+    ctx.closePath();
+    ctx.fillStyle = "#203040";
+    ctx.fill();
+
+    const month = dateLocal.getMonth();
+    const day   = dateLocal.getDate();
+    const dayOfYearApprox = month * 30 + day;
+    const fractionYear = (dayOfYearApprox % 360) / 360;
+    const zodiacAngleOffset = fractionYear * 2 * Math.PI;
+
+    ctx.strokeStyle = "#506080";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i < 12; i++) {
+        const startAngle = -Math.PI / 2 + (i * 2 * Math.PI) / 12 + zodiacAngleOffset;
+        const endAngle   = -Math.PI / 2 + ((i + 1) * 2 * Math.PI) / 12 + zodiacAngleOffset;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, innerRadius, startAngle, startAngle);
+        ctx.lineTo(
+            Math.cos(startAngle) * outerRadius,
+            Math.sin(startAngle) * outerRadius
+        );
+        ctx.stroke();
+
+        const midAngle = (startAngle + endAngle) / 2;
+        const textRadius = (innerRadius + outerRadius) / 2;
+        const x = Math.cos(midAngle) * textRadius;
+        const y = Math.sin(midAngle) * textRadius;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(midAngle + Math.PI / 2);
+        ctx.fillStyle = "#f8e79a";
+        ctx.font = "12px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ZODIAC_SIGNS[i], 0, 0);
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+/**
+ * -------------------------
+ * Jour / nuit SunCalc
+ * -------------------------
+ */
+
+function toCountryLocalHours(dateUTC, utcOffsetHours) {
+    if (!dateUTC) return null;
+    const t = dateUTC.getTime();
+    const dateLocalCountry = new Date(t + utcOffsetHours * 3600 * 1000);
+    return dateLocalCountry.getHours()
+        + dateLocalCountry.getMinutes() / 60
+        + dateLocalCountry.getSeconds() / 3600;
+}
+
+function drawDayNightBand(lat, lon, dateLocal, utcOffset) {
+    ctx.save();
+    ctx.translate(CX, CY);
+    
+    const ringRadius = R - 120;
+    const ringThickness = 220;
+    ctx.lineWidth = ringThickness;
+
+    const times = SunCalc.getTimes(dateLocal, lat, lon);
+    const getHrs = (d) => d ? d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600 + utcOffset : null;
+    
+    const sunrise = getHrs(times.sunrise);
+    const dawn = getHrs(times.dawn);
+    const sunset = getHrs(times.sunset);
+    const dusk = getHrs(times.dusk);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#071131";
+    ctx.stroke();
+
+    if (sunrise !== null && sunset !== null) {
+        const startAngle = -hourToAngle(sunrise); 
+        const dawnAngle = -hourToAngle(dawn || sunrise - 1);
+        const endAngle = -hourToAngle(sunset);
+        const duskAngle = -hourToAngle(dusk || sunset + 1);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRadius, startAngle, endAngle, false);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.stroke();
+/*color jeur et niut*/
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRadius, endAngle, duskAngle, false);
+        ctx.strokeStyle = "#c46f06";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRadius, dawnAngle, startAngle, false);
+        ctx.strokeStyle = "#a85c05";
+        ctx.stroke();
+
+        const solarNoon = getHrs(times.solarNoon);
+        const nadir = getHrs(times.nadir);
+
+        const drawMarker = (hour, label, color) => {
+            if (hour === null) return;
+            const angle = -hourToAngle(hour);
+            
+            const xStart = Math.cos(angle) * (ringRadius+40);
+            const yStart = Math.sin(angle) * (ringRadius+40);
+            const xEnd = Math.cos(angle) * (ringRadius + 180); 
+            const yEnd = Math.sin(angle) * (ringRadius + 180);
+            
+            ctx.beginPath();
+            ctx.moveTo(xStart, yStart);
+            ctx.lineTo(xEnd, yEnd);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.fillStyle = "white"; 
+            ctx.font = "bold 20px Arial";
+            ctx.shadowColor = "black";
+            ctx.shadowBlur = 4;
+            ctx.textAlign = "center";
+            
+            const textDist = ringRadius + 220; 
+            const xText = Math.cos(angle) * textDist;
+            const yText = Math.sin(angle) * textDist;
+            
+            const h = Math.floor(hour % 24);
+            const m = Math.floor((hour * 60) % 60);
+            const timeStr = `${h}:${m.toString().padStart(2, '0')}`;
+            
+            ctx.fillText(label.toUpperCase(), xText, yText - 5); 
+            ctx.font = "13px Arial";
+            ctx.fillText(timeStr, xText, yText + 12);
+            
+            ctx.restore();
+        };
+        const t = uiTranslations[currentLang] || uiTranslations.fr;
+        const noonLabel = t.noonLabel || "MIDI";
+        const midnightLabel = t.midnightLabel || "MINUIT";
+
+        drawMarker(solarNoon, noonLabel, "#fde047");
+        drawMarker(nadir, midnightLabel, "#94a3b8");
+    }
+
+    ctx.restore();
+}
+
+function drawInnerHourTicks() {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const radiusText = R - 95;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "14px Arial";
+// heurs intereur
+    for (let h = 0.5; h < 24; h++) {
+        const angle = hourToAngle(h);
+        const x = Math.cos(angle) * radiusText;
+        const y = -Math.sin(angle) * radiusText;
+        
+		
+		// ---- NOUVEAU : trait depuis le chiffre vers le centre ----
+        const rStart = R-5 ;  // juste à l'intérieur du grand bord
+        const rEnd   = R - 80;  // longueur du trait vers le centre
+
+        const xStart = Math.cos(angle) * rStart;
+        const yStart = -Math.sin(angle) * rStart;
+        const xEnd   = Math.cos(angle) * rEnd;
+        const yEnd   = -Math.sin(angle) * rEnd;
+
+        ctx.beginPath();
+        ctx.moveTo(xStart, yStart);
+        ctx.lineTo(xEnd, yEnd);
+        ctx.strokeStyle = "#ffffff"; // blanc légèrement transparent
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        // -------------
+		
+    }
+
+    ctx.restore();
+}
+
+/**
+ * -------------------------
+ * Orbites internes
+ * -------------------------
+ */
+
+function drawOrbits(dateLocal) {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const r1 = R - 80;
+    const r2 = R - 130;
+    const r3 = R - 180;
+
+    ctx.strokeStyle = "#ffffff88";
+    ctx.lineWidth = 1.5;
+
+    [r1, r2, r3].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, 2 * Math.PI);
+        ctx.stroke();
+    });
+
+    const seasonName = getSeasonName(dateLocal);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 38px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const angle = -Math.PI / 2;
+    const textRadius = r2;
+    const xText = Math.cos(angle) * textRadius;
+    const yText = Math.sin(angle) * textRadius;
+
+    ctx.shadowColor = "black";
+    ctx.shadowBlur = 4;
+
+    ctx.fillText(seasonName.toUpperCase(), xText, yText - 5);
+
+    ctx.restore();
+}
+
+/**
+ * -------------------------
+ * Terre centrale
+ * -------------------------
+ */
+
+function drawEarth() {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const haloRadius = 55;
+    const haloGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, haloRadius);
+    haloGrad.addColorStop(0, "rgba(255, 255, 255, 0.5)");
+    haloGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.beginPath();
+    ctx.arc(0, 0, haloRadius, 0, 2 * Math.PI);
+    ctx.fillStyle = haloGrad;
+    ctx.fill();
+
+    ctx.font = "52px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🌍", 0, 0);
+
+    ctx.restore();
+}
+
+/**
+ * -------------------------
+ * Soleil : aiguille + emoji ☀️
+ * -------------------------
+ */
+function drawSunHandWithAltitude(dateLocal, sunData) {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const hour = dateLocal.getHours()
+        + dateLocal.getMinutes() / 60
+        + dateLocal.getSeconds() / 3600;
+
+    const angle = hourToAngle(hour);
+
+    const minRadius = R - 230;
+    const maxRadius = R - 60;
+
+    function dayOfYear(d) {
+        const start = new Date(d.getFullYear(), 0, 1);
+        return Math.floor((d - start) / 86400000) + 1;
+    }
+
+    const n = dayOfYear(dateLocal);
+
+    const yearLength = (new Date(dateLocal.getFullYear() + 1, 0, 1) - new Date(dateLocal.getFullYear(), 0, 1)) / 86400000;
+    const fYear = n / yearLength;
+    const offset = 172 / yearLength;
+    const phase = 2 * Math.PI * (fYear - offset);
+    const cosValue = Math.cos(phase);
+
+    const orbitFactor = (cosValue + 1) / 2;
+
+    const handLength = minRadius + orbitFactor * (maxRadius - minRadius);
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(angle) * handLength, -Math.sin(angle) * handLength);
+    ctx.strokeStyle = "#ffffffdd";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const sunX = Math.cos(angle) * handLength;
+    const sunY = -Math.sin(angle) * handLength;
+
+    ctx.font = "38px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("☀️", sunX, sunY);
+
+    ctx.restore();
+}
+function getYearFraction(dateLocal) {
+    const year = dateLocal.getFullYear();
+    const startOfYear = new Date(year, 0, 1);
+    const endOfYear   = new Date(year + 1, 0, 1);
+
+    const totalMs = endOfYear - startOfYear;
+    const elapsedMs = dateLocal - startOfYear;
+
+    let f = elapsedMs / totalMs;
+    if (f < 0) f = 0;
+    if (f > 1) f = 1;
+    return f;
+}
+/**
+ * -------------------------
+ * Lune
+ * -------------------------
+ */
+
+function getMoonPhaseDescription(moon) {
+    const frac = moon.phaseFraction;
+    const phase = moon.phase;
+
+    const percent = Math.round(frac * 100);
+    let tendance;
+    if (phase < 0.5) {
+        tendance = currentLang === 'en' ? "waxing" :
+                   currentLang === 'ar' ? "متزايدة" : "croissante";
+    } else {
+        tendance = currentLang === 'en' ? "waning" :
+                   currentLang === 'ar' ? "متناقصـة" : "décroissante";
+    }
+
+    let type;
+    if (frac < 0.03) {
+        type = currentLang === 'en' ? "new Moon" :
+               currentLang === 'ar' ? "محاق" : "nouvelle Lune";
+        tendance = "";
+    } else if (frac < 0.35) {
+        type = currentLang === 'en' ? "crescent" :
+               currentLang === 'ar' ? "هلال" : "croissant";
+    } else if (frac < 0.65) {
+        type = currentLang === 'en' ? "quarter / gibbous" :
+               currentLang === 'ar' ? "تربيع / أحدب" : "quartier / gibbeuse";
+    } else if (frac < 0.97) {
+        type = currentLang === 'en' ? "gibbous" :
+               currentLang === 'ar' ? "أحدب" : "gibbeuse";
+    } else {
+        type = currentLang === 'en' ? "full Moon" :
+               currentLang === 'ar' ? "بدر" : "pleine Lune";
+        tendance = "";
+    }
+
+    if (currentLang === 'en') {
+        if (tendance) return `${type} ${tendance} (${percent}%)`;
+        return `${type} (${percent}%)`;
+    } else if (currentLang === 'ar') {
+        if (tendance) return `${type} ${tendance} (${percent}%)`;
+        return `${type} (${percent}%)`;
+    } else {
+        if (tendance) return `${type} ${tendance} (${percent}%)`;
+        return `${type} (${percent}%)`;
+    }
+}
+
+function getMoonPhaseEmoji(moon) {
+    // SunCalc.moonIllumination().phase :
+    // 0   = nouvelle Lune
+    // 0.25= premier quartier
+    // 0.5 = pleine Lune
+    // 0.75= dernier quartier
+    // 1   = nouvelle Lune
+    let p = moon.phase % 1;
+    if (p < 0) p += 1;
+
+    // 8 intervalles de 1/8
+    if (p < 1/16 || p >= 15/16) {             // ~0 ou ~1
+        return "🌑"; // Nouvelle Lune
+    } else if (p < 3/16) {                    // 0.0625–0.1875
+        return "🌒"; // Croissant lunaire croissant
+    } else if (p < 5/16) {                    // 0.1875–0.3125
+        return "🌓"; // Premier quartier
+    } else if (p < 7/16) {                    // 0.3125–0.4375
+        return "🌔"; // Gibbeuse croissante
+    } else if (p < 9/16) {                    // 0.4375–0.5625
+        return "🌕"; // Pleine Lune
+    } else if (p < 11/16) {                   // 0.5625–0.6875
+        return "🌖"; // Gibbeuse décroissante
+    } else if (p < 13/16) {                   // 0.6875–0.8125
+        return "🌗"; // Dernier quartier
+    } else {                                  // 0.8125–0.9375
+        return "🌘"; // Croissant décroissant
+    }
+}
+
+function drawMoon(moon) {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const moonEmoji = getMoonPhaseEmoji(moon);
+
+    const dist = moon.distance;
+    const minDist = 356000;
+    const maxDist = 406000;
+    const d = Math.max(minDist, Math.min(maxDist, dist));
+    const tDist = 1 - (d - minDist) / (maxDist - minDist);
+    const fontSize = 26 + tDist * 6;
+
+    const minOrbit = R - 150;
+    const maxOrbit = R - 80;
+
+    const alt = moon.altitude;
+    const altClamped = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, alt));
+    const tAlt = (altClamped + Math.PI / 2) / Math.PI;
+
+    const orbitRadius = minOrbit + tAlt * (maxOrbit - minOrbit);
+
+    const angle = moon.angle;
+    const moonX = Math.cos(angle) * orbitRadius;
+    const moonY = -Math.sin(angle) * orbitRadius;
+
+    ctx.font = `${fontSize}px Arial`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(moonEmoji, moonX, moonY);
+
+    ctx.restore();
+}
+// -------------------------
+//  WIDGET PHASE DE LA LUNE
+// -------------------------
+function getMoonAgeDays(moonPhase) {
+    // phase SunCalc: 0 = nouvelle lune, 0.5 = pleine lune, 1 = nouvelle lune
+    // Durée moyenne cycle synodique ≈ 29.53 jours
+    const cycle = 29.530588;
+    const age = moonPhase * cycle;
+    return age;
+}
+
+function formatTimeFromDate(d, utcOffsetHours) {
+    if (!d) return "--:--";
+    // d est en UTC (SunCalc). On convertit en heure locale du pays
+    const t = d.getTime() + utcOffsetHours * 3600 * 1000;
+    const local = new Date(t);
+    const hh = String(local.getUTCHours()).padStart(2, "0");
+    const mm = String(local.getUTCMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+}
+
+function getNextMajorPhaseText(moonPhase) {
+    // 0   ~ Nouvelle Lune
+    // 0.25~ Premier Quartier
+    // 0.5 ~ Pleine Lune
+    // 0.75~ Dernier Quartier
+    const phasesFr = [
+        "Nouvelle Lune",
+        "Premier Quartier",
+        "Pleine Lune",
+        "Dernier Quartier"
+    ];
+    const phasesEn = [
+        "New Moon",
+        "First Quarter",
+        "Full Moon",
+        "Last Quarter"
+    ];
+    const phasesAr = [
+        "محاق",
+        "التربيع الأول",
+        "بدر",
+        "التربيع الآخر"
+    ];
+
+    const list = currentLang === 'en'
+        ? phasesEn
+        : currentLang === 'ar'
+        ? phasesAr
+        : phasesFr;
+
+    const targets = [0, 0.25, 0.5, 0.75, 1];
+    let idx = 0;
+    for (let i = 0; i < targets.length; i++) {
+        if (moonPhase <= targets[i]) {
+            idx = i % 4;
+            break;
+        }
+    }
+    return list[idx];
+}
+
+function updateMoonWidget(moonData, country, localDate) {
+    const widget = document.getElementById('moon-widget');
+    if (!widget || !moonData) return;
+
+    const t = uiTranslations[currentLang] || uiTranslations.fr;
+
+    const emojiEl   = document.getElementById('moon-emoji');
+    const percentEl = document.getElementById('moon-percent');
+    const textEl    = document.getElementById('moon-phase-text');
+    const riseEl    = document.getElementById('moon-rise');
+    const setEl     = document.getElementById('moon-set');
+    const ageEl     = document.getElementById('moon-age');
+    const nextEl    = document.getElementById('moon-next');
+
+    // --- 8 phases emoji standard ---
+    const emoji   = getMoonPhaseEmoji(moonData);
+    const frac    = moonData.phaseFraction;
+    const phase   = moonData.phase;
+    const percent = Math.round(frac * 100);
+
+    const desc = getMoonPhaseDescription(moonData);
+
+    // --- Lever / coucher (heure locale du pays) ---
+    const riseStr = formatTimeFromDate(moonData.rise, country.offset);
+    const setStr  = formatTimeFromDate(moonData.set,  country.offset);
+
+    emojiEl.textContent   = emoji;
+    percentEl.textContent = percent + "%";
+    textEl.textContent    = desc;
+
+    const riseLabel = t.moonRiseLabel || "Lever";
+    const setLabel  = t.moonSetLabel  || "Coucher";
+    riseEl.textContent = `${riseLabel} : ${riseStr}`;
+    setEl.textContent  = `${setLabel} : ${setStr}`;
+
+    // ============================
+    // ÂGE LUNAIRE SELON DATE HIJRI
+    // ============================
+    // On prend la date locale + hijriOffsetDays déjà appliqué dans gregorianToHijri()
+    const hijri = gregorianToHijri(localDate);
+
+    // hijri.day est 1–30. On l'interprète comme âge du mois lunaire.
+    // On peut le normaliser sur un cycle moyen de 29.53 jours si on veut.
+    const cycle = 29.530588;
+    let ageHijriDays = hijri.day - 1; // 0–29 (0 = nouvelle lune, ~14 = pleine lune)
+    // On garde dans [0, cycle)
+    ageHijriDays = ((ageHijriDays % cycle) + cycle) % cycle;
+
+    // ============================
+    // Prochaine phase majeure (à partir de phase SunCalc)
+    // ============================
+    const nextPhaseText = getNextMajorPhaseText(phase);
+
+    const ageLabel  = t.moonAgeLabel  || "Âge lunaire";
+    const nextLabel = t.moonNextLabel || "Prochaine phase";
+
+    // Format selon la langue
+    if (currentLang === 'en') {
+        ageEl.textContent  = `${ageLabel}: ${hijri.day} d (H)`;
+        nextEl.textContent = `${nextLabel}: ${nextPhaseText}`;
+    } else if (currentLang === 'ar') {
+        ageEl.textContent  = `${ageLabel}: ${hijri.day} يوم (هجري)`;
+        nextEl.textContent = `${nextLabel}: ${nextPhaseText}`;
+    } else {
+        ageEl.textContent  = `${ageLabel} : ${hijri.day} j (Hijri)`;
+        nextEl.textContent = `${nextLabel} : ${nextPhaseText}`;
+    }
+}
+// Offset manuel pour la date hijri (en jours)
+let hijriOffsetDays = 0;
+
+// Conversion approximative Grégorien -> Hijri
+function gregorianToHijri(dateObj) {
+    let d = new Date(dateObj);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + (parseInt(hijriOffsetDays) || 0));
+
+    let m = d.getMonth() + 1;
+    let y = d.getFullYear();
+    let dayNum = d.getDate();
+
+    let jd = Math.floor(367 * y
+            - Math.floor(7 * (y + Math.floor((m + 9) / 12)) / 4)
+            + Math.floor(275 * m / 9)
+            + dayNum
+            + 1721013.5);
+
+    let l = jd - 1948440 + 10632;
+    let n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354;
+
+    let j = Math.floor((10985 - l) / 5316) * Math.floor(50 * l / 17719)
+          + Math.floor(l / 5670) * Math.floor(43 * l / 15238);
+
+    l = l
+        - Math.floor((30 - j) / 15) * Math.floor(17719 * j / 50)
+        - Math.floor(j / 16) * Math.floor(15238 * j / 43)
+        + 29;
+
+    let monthIndex = Math.floor((24 * l) / 709 + 0.06);
+    let day = l - Math.floor(709 * monthIndex / 24);
+    let year = 30 * n + j - 30;
+
+    return {
+        year: year,
+        month: monthIndex,
+        day: day
+    };
+}
+const hijriMonthNames = {
+    fr: ["Muharram", "Safar", "Rabiʿ I", "Rabiʿ II", "Jumada I", "Jumada II", "Rajab", "Shaʿban", "Ramadan", "Shawwal", "Dhu al-Qaʿda", "Dhu al-Hijja"],
+    en: ["Muharram", "Safar", "Rabiʿ I", "Rabiʿ II", "Jumada I", "Jumada II", "Rajab", "Shaʿban", "Ramadan", "Shawwal", "Dhu al-Qaʿda", "Dhu al-Hijja"],
+    ar: ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
+};
+
+// Ajuste l'offset Hijri + persistance
+function adjustHijriOffset(delta) {
+    hijriOffsetDays += delta;
+    userSettings.hijriOffsetDays = hijriOffsetDays;
+    saveUserSettings();
+}
+
+/**
+ * -------------------------
+ * Informations au centre
+ * -------------------------
+ */
+
+function drawCenterInfo(dateLocal, countryLabel, country, moonData) {
+    ctx.save();
+
+    const h = String(dateLocal.getHours()).padStart(2, "0");
+    const m = String(dateLocal.getMinutes()).padStart(2, "0");
+    const s = String(dateLocal.getSeconds()).padStart(2, "0");
+
+    const day   = String(dateLocal.getDate()).padStart(2, "0");
+    const month = String(dateLocal.getMonth() + 1).padStart(2, "0");
+    const year  = dateLocal.getFullYear();
+    const dateText = `${day}/${month}/${year}`;
+
+    const hijri = gregorianToHijri(dateLocal);
+    const langKey = (currentLang === 'ar' || currentLang === 'fr' || currentLang === 'en') ? currentLang : 'fr';
+    const hijriMonthName = hijriMonthNames[langKey][hijri.month - 1] || "";
+    const hijriText = `${hijri.year} ${hijriMonthName} ${hijri.day}`;
+
+    const modeLabel = country.mode === "summer"
+        ? (currentLang === 'en' ? "summer time" :
+           currentLang === 'ar' ? "توقيت صيفي" : "heure d’été")
+        : (currentLang === 'en' ? "standard time" :
+           currentLang === 'ar' ? "توقيت عادي" : "heure standard");
+
+    const baseX = CX;
+    const baseY = CY - (R - 180);
+    let lineY = baseY;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.font = "28px Arial";
+    ctx.fillText(countryLabel, baseX, lineY);
+    lineY += 50;
+
+    ctx.font = "34px Arial";
+    ctx.fillText(dateText, baseX, lineY);
+    lineY += 50;
+	
+    ctx.font = "84px Arial";
+    ctx.fillText(hijriText, baseX, lineY);
+    lineY += 80;
+	
+    ctx.font = "62px monospace";
+    ctx.fillText(`${h}:${m}:${s}`, baseX, lineY);
+    lineY += 120;
+
+    ctx.font = "23px Arial";
+    ctx.fillText(modeLabel, baseX, lineY);
+    lineY += 28;
+
+    if (moonData) {
+        const phaseText = getMoonPhaseDescription(moonData);
+        let prefix;
+        if (currentLang === 'en') prefix = "Moon phase:";
+        else if (currentLang === 'ar') prefix = "مرحلة القمر:";
+        else prefix = "Phase de la Lune :";
+
+        ctx.font = "28px Arial";
+        ctx.fillText(`${prefix} ${phaseText}`, baseX, lineY);
+    }
+
+    ctx.restore();
+}
+
+/**
+ * -------------------------
+ * Gestion des pays + mode horaire
+ * -------------------------
+ */
+
+const countrySelect = document.getElementById("countrySelect");
+const timeModeSelect = document.getElementById("timeMode");
+const infoDiv = document.getElementById("info");
+const dateSelect = document.getElementById("dateSelect");
+
+// vitesse d'animation (1 = temps réel)
+let timeSpeed = 1;
+let simulatedNow = Date.now();
+
+// Date manuelle choisie (ou null si aucune)
+let selectedDateBase = null;
+dateSelect.addEventListener("change", () => {
+    if (dateSelect.value) {
+        selectedDateBase = new Date(dateSelect.value + "T00:00:00");
+    } else {
+        selectedDateBase = null;
+    }
+});
+
+function getSelectedCountry() {
+    const opt = countrySelect.options[countrySelect.selectedIndex];
+    const baseOffset = parseFloat(opt.dataset.offset);
+    const mode = timeModeSelect.value;
+    const effectiveOffset = mode === "summer" ? baseOffset + 1 : baseOffset;
+
+    return {
+        code: opt.value,
+        label: opt.text.trim(),
+        lat: parseFloat(opt.dataset.lat),
+        lon: parseFloat(opt.dataset.lon),
+        offset: effectiveOffset,
+        baseOffset,
+        mode
+    };
+}
+
+function updateInfo(dateLocal, country) {
+    const h = String(dateLocal.getHours()).padStart(2, "0");
+    const m = String(dateLocal.getMinutes()).padStart(2, "0");
+    const s = String(dateLocal.getSeconds()).padStart(2, "0");
+
+    const t = uiTranslations[currentLang] || uiTranslations.fr;
+
+    const modeLabelShort = country.mode === "summer" ? t.infoModeSummer : t.infoModeStandard;
+
+    infoDiv.textContent =
+        `${t.infoCountry}: ${country.label} | ${t.infoLocalTime}: ${h}:${m}:${s} (${modeLabelShort}) ` +
+        `UTC${country.offset >= 0 ? "+" : ""}${country.offset}`;
+}
+
+/**
+ * -------------------------
+ * Date locale du pays (avec jour choisi) + vitesse
+ * -------------------------
+ */
+
+let lastFrameTime = performance.now();
+
+function getCountryDateWithOptionalSelectedDay(utcOffsetHours) {
+    const now = new Date(simulatedNow);
+    const nowUTC = new Date(now.getTime());
+    const localOffsetHours = -nowUTC.getTimezoneOffset() / 60;
+    const delta = utcOffsetHours - localOffsetHours;
+    const nowLocal = new Date(nowUTC.getTime() + delta * 3600 * 1000);
+
+    if (!selectedDateBase) {
+        return nowLocal;
+    }
+
+    const result = new Date(nowLocal.getTime());
+    result.setFullYear(
+        selectedDateBase.getFullYear(),
+        selectedDateBase.getMonth(),
+        selectedDateBase.getDate()
+    );
+    return result;
+}
+
+/**
+ * -------------------------
+ * CALCUL HEURES DE PRIERE
+ * -------------------------
+ */
+function calcPrayerTimesForDate(dateLocal, lat, lon, utcOffsetHours) {
+    const now = new Date(dateLocal.getTime());
+
+    const dayOfYear = Math.floor(
+        (now - new Date(now.getFullYear(), 0, 0)) / 86400000
+    );
+
+    const timezone = utcOffsetHours;
+
+    const rad = (d) => d * Math.PI / 180;
+    const deg = (r) => r * 180 / Math.PI;
+
+    const g = (2 * Math.PI / 365) * (dayOfYear - 1);
+    const decl = 0.006918
+        - 0.399912 * Math.cos(g)
+        + 0.070257 * Math.sin(g)
+        - 0.006758 * Math.cos(2 * g)
+        + 0.000907 * Math.sin(2 * g)
+        + 0.00148 * Math.sin(3 * g);
+
+    const eqTime = 229.18 * (
+        0.000075
+        + 0.001868 * Math.cos(g)
+        - 0.032077 * Math.sin(g)
+        - 0.014615 * Math.cos(2 * g)
+        - 0.040849 * Math.sin(2 * g)
+    );
+
+    const noon = 12 + timezone - lon / 15 - eqTime / 60;
+
+    const getTime = (angle, direction) => {
+        let h = deg(
+            Math.acos(
+                (-Math.sin(rad(angle)) - Math.sin(rad(lat)) * Math.sin(decl)) /
+                (Math.cos(rad(lat)) * Math.cos(decl))
+            )
+        ) / 15;
+        return noon + (direction * h);
+    };
+
+    const t = Math.tan(Math.abs(rad(lat) - decl));
+    const asrAngle = deg(Math.atan(1 / (1 + t)));
+    const asrTime = noon + deg(
+        Math.acos(
+            (Math.sin(rad(asrAngle)) - Math.sin(rad(lat)) * Math.sin(decl)) /
+            (Math.cos(rad(lat)) * Math.cos(decl))
+        )
+    ) / 15;
+
+    const prayerTimes = [
+        { name: "Fajr",    time: getTime(19,  -1) },
+        { name: "Shorouk", time: getTime(1.40, -1), special: true },
+        { name: "Dhuhr",   time: noon + (5 / 60) },
+        { name: "Asr",     time: asrTime },
+        { name: "Maghrib", time: getTime(1.83,  1) },
+        { name: "Isha",    time: getTime(17,   1) }
+    ];
+
+    return prayerTimes.map(p => p.time);
+}
+
+/**
+ * -------------------------
+ * Dessin de l’anneau des prières
+ * -------------------------
+ */
+
+function drawPrayerTimes(prayerTimes, localDate) {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    const ringRadius = R + 1;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#22c55e88";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    const currentHour = localDate.getHours()
+        + localDate.getMinutes() / 60
+        + localDate.getSeconds() / 3600;
+
+    let nextFound = false;
+    const tBlink = Date.now() / 1000;
+    const blink = (Math.sin(tBlink * 2 * Math.PI) + 1) / 2;
+    const names = translations[currentLang]?.prayers || translations['fr'].prayers;
+
+    const dayOfWeek = localDate.getDay();
+
+    prayerTimes.forEach((h, idx) => {
+        const angle = hourToAngle(h);
+
+        const x = Math.cos(angle) * ringRadius;
+        const y = -Math.sin(angle) * ringRadius;
+
+        let isNext = false;
+        if (!nextFound && h > currentHour) {
+            isNext = true;
+            nextFound = true;
+        }
+
+        let color = "#22c55e";
+        if (names[idx] && (names[idx].toLowerCase().includes("shorou") || names[idx].toLowerCase().includes("sun"))) {
+            color = "#facc15";
+        }
+        if (isNext) color = "#f97316";
+
+        ctx.beginPath();
+        ctx.arc(x, y, isNext ? 8 : 6, 0, 2 * Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const totalMins = Math.round(h * 60);
+        const hh = String(Math.floor(totalMins / 60)).padStart(2, "0");
+        const mm = String(totalMins % 60).padStart(2, "0");
+
+        let prayerName = names[idx];
+
+        if (dayOfWeek === 5 && idx === 2) {
+            prayerName = "(الجمعة(محمد ﷺ";
+        }
+// les nom de priere seulement 
+        const label = `${prayerName} `;
+
+        const textRadius = R + 40;
+        const tx = Math.cos(angle) * textRadius;
+        const ty = -Math.sin(angle) * textRadius;
+
+        ctx.save();
+        ctx.translate(tx, ty);
+
+        ctx.font = "bold 38px Arial";
+        const metrics = ctx.measureText(label);
+        const paddingW = 8;
+        const hBox = 30;
+        const w = metrics.width + paddingW * 2;
+
+        ctx.beginPath();
+        ctx.fillStyle = isNext
+            ? `rgba(249, 115, 22, ${0.5 + 0.3 * blink})`
+            : "rgba(0, 0, 0, 0.85)";
+
+        if (ctx.roundRect) {
+            ctx.roundRect(-w / 2, -hBox / 2, w, hBox, 6);
+        } else {
+            ctx.rect(-w / 2, -hBox / 2, w, hBox);
+        }
+        ctx.fill();
+
+        ctx.strokeStyle = isNext ? "#f97316" : "#22c55e";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetX = 1;
+        ctx.shadowOffsetY = 1;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, 2);
+
+        ctx.restore();
+    });
+
+    ctx.restore();
+}
+
+
+/**
+ * -------------------------
+ * VITESSE DU TEMPS + POPUP REGLAGES
+ * -------------------------
+ */
+
+const speedSlider = document.getElementById('speedSlider');
+const speedValueLabel = document.getElementById('speedValueLabel');
+const realTimeBtn = document.getElementById('realTimeBtn');
+const openSettingsBtn = document.getElementById('openSettingsBtn');
+const settingsPopup = document.getElementById('settingsPopup');
+const settingsCountrySelect = document.getElementById('settingsCountrySelect');
+const settingsDateInput = document.getElementById('settingsDateInput');
+const settingsTimeModeSelect = document.getElementById('settingsTimeModeSelect');
+const uiLangSelect = document.getElementById('uiLangSelect');
+const settingsCancelBtn = document.getElementById('settingsCancelBtn');
+const settingsNowBtn = document.getElementById('settingsNowBtn');
+
+function updateSpeedLabel() {
+    if (!speedSlider || !speedValueLabel) return;
+    const t = uiTranslations[currentLang] || uiTranslations.fr;
+    const v = parseFloat(speedSlider.value || "1");
+    const text = (t.speedLabel ? t.speedLabel(v) : `${v.toFixed(1)}×`);
+    speedValueLabel.textContent = v === 1 ? text + " (réel)" : text;
+}
+
+realTimeBtn.addEventListener('click', () => {
+    timeSpeed = 1;
+    if (speedSlider) speedSlider.value = 1;
+    updateSpeedLabel();
+});
+
+openSettingsBtn.addEventListener('click', () => {
+    settingsCountrySelect.innerHTML = '';
+    Array.from(countrySelect.options).forEach(opt => {
+        const clone = opt.cloneNode(true);
+        settingsCountrySelect.appendChild(clone);
+    });
+    settingsCountrySelect.value = countrySelect.value;
+
+    settingsDateInput.value = dateSelect.value;
+    settingsTimeModeSelect.value = timeModeSelect.value;
+
+    speedSlider.value = timeSpeed;
+    updateSpeedLabel();
+
+    uiLangSelect.value = uiLangMode;
+
+    settingsPopup.style.display = 'flex';
+});
+
+settingsCancelBtn.addEventListener('click', () => {
+    settingsPopup.style.display = 'none';
+});
+
+if (settingsNowBtn) {
+    settingsNowBtn.addEventListener('click', () => {
+        timeSpeed = 1;
+        if (speedSlider) {
+            speedSlider.value = 1;
+            updateSpeedLabel();
+        }
+
+        simulatedNow = Date.now();
+
+        selectedDateBase = null;
+        if (dateSelect) dateSelect.value = "";
+        if (settingsDateInput) settingsDateInput.value = "";
+
+        settingsPopup.style.display = 'none';
+    });
+}
+
+settingsCountrySelect.addEventListener('change', () => {
+    countrySelect.value = settingsCountrySelect.value;
+    updateCurrentLangFromCountry();
+    userSettings.countryValue = countrySelect.value;
+    saveUserSettings();
+});
+
+settingsDateInput.addEventListener('change', () => {
+    dateSelect.value = settingsDateInput.value;
+    if (dateSelect.value) {
+        selectedDateBase = new Date(dateSelect.value + "T00:00:00");
+    } else {
+        selectedDateBase = null;
+    }
+});
+
+settingsTimeModeSelect.addEventListener('change', () => {
+    timeModeSelect.value = settingsTimeModeSelect.value;
+    userSettings.timeMode = settingsTimeModeSelect.value;
+    saveUserSettings();
+});
+
+if (speedSlider) {
+    speedSlider.addEventListener('input', () => {
+        timeSpeed = parseFloat(speedSlider.value || "1");
+        updateSpeedLabel();
+    });
+}
+
+uiLangSelect.addEventListener('change', () => {
+    uiLangMode = uiLangSelect.value;
+    userSettings.uiLangMode = uiLangMode;
+    saveUserSettings();
+
+    if (uiLangMode === 'auto') {
+        updateCurrentLangFromCountry();
+    } else {
+        currentLang = uiLangMode;
+        applyTranslations();
+        // rafraîchir affichage météo avec la nouvelle langue
+        if (typeof updateWeatherSync === 'function') {
+            updateWeatherSync();
+        }
+    }
+});
+
+/**
+ * -------------------------
+ * Boucle d’animation
+ * -------------------------
+ */
+function draw() {
+    const nowPerf = performance.now();
+    const deltaMs = nowPerf - lastFrameTime;
+    lastFrameTime = nowPerf;
+
+    simulatedNow += deltaMs * timeSpeed;
+
+    const country = getSelectedCountry();
+    const localDate = getCountryDateWithOptionalSelectedDay(country.offset);
+
+    ctx.clearRect(0, 0, W, H);
+
+    drawOuterRing();
+    drawDayNightBand(country.lat, country.lon, localDate, country.offset);
+    drawZodiacRing(localDate);
+    drawInnerHourTicks();
+
+    drawOrbits(localDate);
+    drawEarth();
+
+    const prayerTimes = calcPrayerTimesForDate(
+        localDate,
+        country.lat,
+        country.lon,
+        country.offset
+    );
+
+    const sunData = getSunData(localDate, country.lat, country.lon);
+    const moonData = getMoonData(localDate, country.lat, country.lon);
+
+    drawSunHandWithAltitude(localDate, sunData);
+    drawMoon(moonData);
+
+    // Mise à jour du widget de phase lunaire
+    updateMoonWidget(moonData, country, localDate);
+
+    drawCenterInfo(localDate, country.label, country, moonData);
+    drawPrayerTimes(prayerTimes, localDate);
+	
+    updateInfo(localDate, country);
+
+    requestAnimationFrame(draw);
+}
+
+countrySelect.addEventListener("change", () => {
+    updateCurrentLangFromCountry();
+    userSettings.countryValue = countrySelect.value;
+    saveUserSettings();
+});
+document.getElementById('countrySelect').addEventListener('change', () => {
+    if (typeof updateWeatherSync === 'function') {
+        updateWeatherSync();
+    }
+});
+
+if (document.getElementById('settingsCountrySelect')) {
+    document.getElementById('settingsCountrySelect').addEventListener('change', () => {
+        updateWeatherSync();
+    });
+}
+
+timeModeSelect.addEventListener("change", () => {
+    userSettings.timeMode = timeModeSelect.value;
+    if (settingsTimeModeSelect) settingsTimeModeSelect.value = timeModeSelect.value;
+    saveUserSettings();
+});
+
+// 1. Dictionnaire des icônes météo
+function getWeatherIcon(code, isDay = true) {
+    if (code === 0) return isDay ? "☀️" : "🌙";
+    if (code <= 3) return isDay ? "⛅" : "☁️";
+    if (code >= 45 && code <= 48) return "🌫️";
+    if (code >= 51 && code <= 67) return "🌧️";
+    if (code >= 71 && code <= 77) return "❄️";
+    if (code >= 80 && code <= 82) return isDay ? "🌦️" : "🌧️";
+    if (code >= 95) return "⛈️";
+    return "☁️";
+}
+// 2. Fonction de mise à jour synchronisée de la météo
+async function updateWeatherSync() {
+    const country = getSelectedCountry(); 
+    const lat = country.lat;
+    const lon = country.lon;
+
+    document.getElementById('w-city').innerText = country.label;
+
+    try {
+        // Ajout de current_weather pour avoir l'info is_day actuelle plus facilement
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code&daily=temperature_2m_max,weather_code&current_weather=true&timezone=auto`);
+        const data = await response.json();
+
+        const localDate = getCountryDateWithOptionalSelectedDay(country.offset);
+        const hour = localDate.getHours();
+
+        // 1. Météo Actuelle
+        const currentIsDay = data.current_weather.is_day === 1;
+        document.getElementById('w-temp').innerText = Math.round(data.hourly.temperature_2m[hour]) + "°";
+        // Optionnel: mettre à jour l'icône principale ici si tu as un ID pour ça
+        // document.getElementById('main-icon').innerText = getWeatherIcon(data.current_weather.weathercode, currentIsDay);
+
+        // 2. Prévisions horaires
+        let hHtml = "";
+        for (let i = hour + 1; i < hour + 8; i++) {
+            const idx = i % 24;
+            const labelHour = idx.toString().padStart(2, '0');
+            
+            // Logique simple pour le jour/nuit horaire : jour entre 6h et 20h
+            const isDayAtThisHour = (idx >= 6 && idx < 20);
+            
+            hHtml += `
+                <div class="forecast-item">
+                    <span class="item-time">${labelHour}:00</span>
+                    <span class="item-icon">${getWeatherIcon(data.hourly.weather_code[idx], isDayAtThisHour)}</span>
+                    <span class="item-temp">${Math.round(data.hourly.temperature_2m[idx])}°</span>
+                </div>`;
+        }
+        document.getElementById('hourly-list').innerHTML = hHtml;
+
+        // 3. Prévisions quotidiennes
+        let dHtml = "";
+        const daysFr = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+        const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const daysAr = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+        let days = (currentLang === 'en') ? daysEn : (currentLang === 'ar' ? daysAr : daysFr);
+
+        for (let j = 1; j < 7; j++) {
+            const d = new Date(data.daily.time[j]);
+            const dayLabel = days[d.getDay()];
+
+            // Pour les prévisions par jour, on force isDay à true (le soleil est plus parlant pour un résumé)
+            dHtml += `
+                <div class="forecast-item">
+                    <span class="item-time">${dayLabel}</span>
+                    <span class="item-icon">${getWeatherIcon(data.daily.weather_code[j], true)}</span>
+                    <span class="item-temp">${Math.round(data.daily.temperature_2m_max[j])}°</span>
+                </div>`;
+        }
+        document.getElementById('weekly-list').innerHTML = dHtml;
+
+    } catch (e) { console.error("Erreur météo", e); }
+}
+
+countrySelect.addEventListener("change", () => {
+    updateWeatherSync(); 
+});
+
+window.addEventListener('load', () => {
+    updateWeatherSync();
+});
+
+/**
+ * -------------------------
+ * Initialisation globale
+ * -------------------------
+ */
+window.addEventListener('load', () => {
+    // Chargement des préférences
+    loadUserSettings();
+
+    // Appliquer pays sauvegardé
+    if (userSettings.countryValue) {
+        const options = Array.from(countrySelect.options);
+        const found = options.find(o => o.value === userSettings.countryValue);
+        if (found) {
+            countrySelect.value = userSettings.countryValue;
+        }
+    }
+
+    // Appliquer mode été/hiver sauvegardé
+    if (userSettings.timeMode === 'summer' || userSettings.timeMode === 'standard') {
+        timeModeSelect.value = userSettings.timeMode;
+        if (settingsTimeModeSelect) {
+            settingsTimeModeSelect.value = userSettings.timeMode;
+        }
+    }
+
+    // Appliquer langue interface sauvegardée
+    if (userSettings.uiLangMode) {
+        uiLangMode = userSettings.uiLangMode;
+        if (uiLangMode === 'auto') {
+            uiLangSelect.value = 'auto';
+            updateCurrentLangFromCountry();
+        } else {
+            uiLangSelect.value = uiLangMode;
+            currentLang = uiLangMode;
+            applyTranslations();
+        }
+    } else {
+        uiLangMode = 'auto';
+        uiLangSelect.value = 'auto';
+        updateCurrentLangFromCountry();
+    }
+
+    // Hijri offset déjà remis dans hijriOffsetDays via loadUserSettings()
+
+    simulatedNow = Date.now();
+    lastFrameTime = performance.now();
+
+    updateCurrentLangFromCountry();
+    applyTranslations();
+
+    function updatePrayerProgressBar() {
+        const country = getSelectedCountry();
+        const localDate = getCountryDateWithOptionalSelectedDay(country.offset);
+        const prayerTimes = calcPrayerTimesForDate(
+            localDate,
+            country.lat,
+            country.lon,
+            country.offset
+        );
+        
+        const prayerNames = translations[currentLang]?.prayers || translations.fr.prayers;
+        const currentHour = localDate.getHours() + localDate.getMinutes() / 60 + localDate.getSeconds() / 3600;
+        
+        let currentPrayerIdx = -1;
+        let nextPrayerIdx = -1;
+        let prevPrayerTime = 0;
+        let nextPrayerTime = 24;
+        
+        for (let i = 0; i < prayerTimes.length; i++) {
+            if (currentHour >= prayerTimes[i]) {
+                currentPrayerIdx = i;
+                prevPrayerTime = prayerTimes[i];
+            }
+            if (currentHour < prayerTimes[i] && nextPrayerIdx === -1) {
+                nextPrayerIdx = i;
+                nextPrayerTime = prayerTimes[i];
+            }
+        }
+        
+        if (nextPrayerIdx === -1) {
+            nextPrayerIdx = 0;
+            nextPrayerTime = prayerTimes[0] + 24;
+        }
+        
+        if (currentPrayerIdx === -1) {
+            currentPrayerIdx = 5;
+            prevPrayerTime = prayerTimes[5] - 24;
+        }
+        
+        let timeRemaining = nextPrayerTime - currentHour;
+        if (timeRemaining < 0) timeRemaining += 24;
+        
+        const hoursRemaining = Math.floor(timeRemaining);
+        const minutesRemaining = Math.floor((timeRemaining % 1) * 60);
+        const secondsRemaining = Math.floor(((timeRemaining * 60) % 1) * 60);
+        
+        const totalDuration = nextPrayerTime - prevPrayerTime;
+        const elapsed = currentHour - prevPrayerTime;
+        let progressPercent = (elapsed / totalDuration) * 100;
+        if (progressPercent < 0) progressPercent = 0;
+        if (progressPercent > 100) progressPercent = 100;
+        
+        const fillPercent = 100 - progressPercent;
+        
+        document.getElementById('currentPrayerName').textContent = prayerNames[currentPrayerIdx];
+        document.getElementById('nextPrayerName').textContent = prayerNames[nextPrayerIdx];
+        document.getElementById('prayerProgressFill').style.height = fillPercent + '%';
+        
+        let timeStr;
+        if (hoursRemaining > 0) {
+            timeStr = `${hoursRemaining}h ${String(minutesRemaining).padStart(2, '0')}m`;
+        } else {
+            timeStr = `${minutesRemaining}:${String(secondsRemaining).padStart(2, '0')}`;
+        }
+        document.getElementById('prayerTimeRemaining').textContent = timeStr;
+        
+        const nextH = Math.floor(prayerTimes[nextPrayerIdx] % 24);
+        const nextM = Math.floor((prayerTimes[nextPrayerIdx] % 1) * 60);
+        document.getElementById('nextPrayerTime').textContent = 
+            `${String(nextH).padStart(2, '0')}:${String(nextM).padStart(2, '0')}`;
+        
+        const fillEl = document.getElementById('prayerProgressFill');
+        if (timeRemaining < 0.25) {
+            fillEl.style.background = 'linear-gradient(to top, #ff5252, #ff8a80)';
+        } else if (timeRemaining < 0.5) {
+            fillEl.style.background = 'linear-gradient(to top, #ffd54f, #ffecb3)';
+        } else {
+            fillEl.style.background = 'linear-gradient(to top, #00c853, #69f0ae)';
+        }
+        
+        const nextLabel = document.getElementById('nextPrayerLabel');
+        if (currentLang === 'ar') {
+            nextLabel.textContent = 'التالية';
+        } else if (currentLang === 'en') {
+            nextLabel.textContent = 'Next';
+        } else {
+            nextLabel.textContent = 'Prochaine';
+        }
+
+        // >>> ICI : génération de la liste à côté de la barre <<<
+        const listContainer = document.getElementById('prayerListSidebar');
+        if (listContainer) {
+            let html = "";
+            let nextMarked = false;
+
+            prayerTimes.forEach((tHour, idx) => {
+                const totalMins = Math.round(tHour * 60);
+                const hh = String(Math.floor(totalMins / 60) % 24).padStart(2, "0");
+                const mm = String(totalMins % 60).padStart(2, "0");
+
+                let name = prayerNames[idx];
+                if (localDate.getDay() === 5 && idx === 2) {
+                    name = "(الجمعة(محمد ﷺ";
+                }
+
+                const lower = (prayerNames[idx] || "").toLowerCase();
+                const isSunEvent = lower.includes("shorou") || lower.includes("sun");
+
+                let extraClass = "";
+                if (!nextMarked && tHour > currentHour) {
+                    extraClass = "prayer-list-next";
+                    nextMarked = true;
+                } else if (isSunEvent) {
+                    extraClass = "prayer-list-sun";
+                }
+
+                html += `
+                    <div class="prayer-list-item ${extraClass}">
+                        <span class="prayer-list-name">${name}</span>
+                        <span class="prayer-list-time">${hh}:${mm}</span>
+                    </div>
+                `;
+            });
+
+            listContainer.innerHTML = html;
+        }
+    }
+    
+    setInterval(updatePrayerProgressBar, 1000);
+    updatePrayerProgressBar();
+
+// ==============================
+// WIDGET ACTION DE PRIÈRE (20 min Fajr, 15 min autres) - FIX POUR SHOROUK
+// ==============================
+let actionPrayerInfo = null; // { nameIndex, startHour, endHour }
+
+function updatePrayerActionWidget() {
+    const widget = document.getElementById('prayerActionWidget');
+    const pawPrayerNameEl = document.getElementById('pawPrayerName');
+    const pawTimeLeftEl = document.getElementById('pawTimeLeft');
+    const pawSlider = document.getElementById('pawSlider');
+    const pawLabel = document.getElementById('pawLabel');
+
+    const country = getSelectedCountry();
+    const localDate = getCountryDateWithOptionalSelectedDay(country.offset);
+    const prayerTimes = calcPrayerTimesForDate(
+        localDate,
+        country.lat,
+        country.lon,
+        country.offset
+    );
+    
+    const prayerNames = translations[currentLang]?.prayers || translations.fr.prayers;
+
+    const currentHour = localDate.getHours() +
+                        localDate.getMinutes() / 60 +
+                        localDate.getSeconds() / 3600;
+
+    // 1) Trouver la PROCHAINE prière (celle à venir)
+    let nextPrayerIdx = -1;
+    for (let i = 0; i < prayerTimes.length; i++) {
+        if (currentHour < prayerTimes[i]) {
+            nextPrayerIdx = i;
+            break;
+        }
+    }
+    
+    // Si on a dépassé toutes les prières du jour, la prochaine est Fajr (le lendemain)
+    if (nextPrayerIdx === -1) {
+        nextPrayerIdx = 0;
+    }
+
+    const name = prayerNames[nextPrayerIdx];
+    
+    // === EXCLURE SHOROUK ===
+    // Vérifier si la prochaine prière est Shorouk - si oui, ne pas afficher le widget
+    const lowerName = name.toLowerCase();
+    const isShorouk = lowerName.includes("shorou") || 
+                      lowerName.includes("sunrise") || 
+                      lowerName.includes("sun") ||
+                      lowerName.includes("الشروق") ||
+                      nextPrayerIdx === 1;
+    
+    if (isShorouk) {
+        widget.style.display = 'none';
+        return;
+    }
+    // ======================
+
+    // 2) Déterminer l'heure de début de la prière
+    let startHour;
+    if (nextPrayerIdx === 0) {
+        // Pour Fajr du lendemain, on ajoute 24h à l'heure
+        startHour = prayerTimes[nextPrayerIdx] + 24;
+    } else {
+        startHour = prayerTimes[nextPrayerIdx];
+    }
+
+    // 3) Calculer la durée
+    const isFajr = (lowerName.includes("fajr") || name === "الفجر" || nextPrayerIdx === 0);
+    const durationMinutes = isFajr ? 20 : 15;
+    const durationHours = durationMinutes / 60;
+    const endHour = startHour + durationHours;
+
+    // 4) Vérifier si on est dans la fenêtre avant la prière (période d'action)
+    // La fenêtre commence `durationHours` avant la prière
+    const windowStartHour = startHour - durationHours;
+    
+    // Ajuster pour la période avant Fajr (si on est dans la nuit)
+    let currentHourAdjusted = currentHour;
+    if (nextPrayerIdx === 0 && currentHour > 20) {
+        // Si on est dans la nuit et que la prochaine est Fajr, on ajoute 24h pour la comparaison
+        currentHourAdjusted = currentHour + 24;
+    }
+
+    if (currentHourAdjusted < windowStartHour || currentHourAdjusted > startHour) {
+        widget.style.display = 'none';
+        return;
+    }
+
+    // 5) Calculer le temps restant avant la prière
+    const remainingHours = startHour - currentHourAdjusted;
+    const remainingMinutes = Math.floor(remainingHours * 60);
+    const remainingSeconds = Math.floor((remainingHours * 3600) % 60);
+
+    const mm = String(remainingMinutes).padStart(2, '0');
+    const ss = String(remainingSeconds).padStart(2, '0');
+    pawTimeLeftEl.textContent = `${mm}:${ss}`;
+
+    pawPrayerNameEl.textContent = name;
+
+    // Texte en fonction de la langue
+    if (currentLang === 'ar') {
+        pawLabel.textContent = "الوقت المتبقي لأداء الصلاة";
+    } else if (currentLang === 'en') {
+        pawLabel.textContent = "Time left to perform the prayer";
+    } else {
+        pawLabel.textContent = "Temps restant pour accomplir la prière";
+    }
+
+    // Slider (0 -> 100) - plus on approche de la prière, plus la valeur diminue
+    const elapsed = currentHourAdjusted - windowStartHour;
+    const progress = Math.min(Math.max(elapsed / durationHours, 0), 1);
+    const sliderValue = Math.round((1 - progress) * 100);
+    pawSlider.value = sliderValue;
+
+    widget.style.display = 'block';
+}
+
+    setInterval(updatePrayerActionWidget, 1000);
+    updatePrayerActionWidget();
+
+    setInterval(() => {
+        const country = getSelectedCountry();
+        const localDate = getCountryDateWithOptionalSelectedDay(country.offset);
+        const prayerTimes = calcPrayerTimesForDate(
+            localDate,
+            country.lat,
+            country.lon,
+            country.offset
+        );
+        const selectedDay = new Date(localDate);
+        selectedDay.setHours(0,0,0,0);
+        
+    }, 30000);
+
+    draw();
+});
+
+// =============================================
+// FOND D'ÉTOILES ANIMÉ
+// =============================================
+// =============================================
+// FOND D'ÉTOILES ANIMÉ + PLANÈTES AVEC NOMS
+// =============================================
+(function initStarField() {
+    const starsCanvas = document.getElementById('starsCanvas');
+    const starsCtx = starsCanvas.getContext('2d');
+    
+    // Étoiles brillantes
+    const starCatalog = [
+        { name: 'Betelgeuse', ra: 5.92, dec: 7.41, mag: 0.5, color: '#ffcc99' },
+        { name: 'Rigel', ra: 5.24, dec: -8.20, mag: 0.1, color: '#aaccff' },
+        { name: 'Bellatrix', ra: 5.42, dec: 6.35, mag: 1.6, color: '#aaddff' },
+        { name: 'Alnilam', ra: 5.60, dec: -1.20, mag: 1.7, color: '#aaddff' },
+        { name: 'Alnitak', ra: 5.68, dec: -1.94, mag: 1.8, color: '#aaddff' },
+        { name: 'Mintaka', ra: 5.53, dec: -0.30, mag: 2.2, color: '#aaddff' },
+        { name: 'Saiph', ra: 5.80, dec: -9.67, mag: 2.1, color: '#aaddff' },
+        { name: 'Dubhe', ra: 11.06, dec: 61.75, mag: 1.8, color: '#ffddaa' },
+        { name: 'Merak', ra: 11.03, dec: 56.38, mag: 2.4, color: '#ffffff' },
+        { name: 'Phecda', ra: 11.90, dec: 53.69, mag: 2.4, color: '#ffffff' },
+        { name: 'Megrez', ra: 12.26, dec: 57.03, mag: 3.3, color: '#ffffff' },
+        { name: 'Alioth', ra: 12.90, dec: 55.96, mag: 1.8, color: '#ffffff' },
+        { name: 'Mizar', ra: 13.40, dec: 54.93, mag: 2.3, color: '#ffffff' },
+        { name: 'Alkaid', ra: 13.79, dec: 49.31, mag: 1.9, color: '#aaddff' },
+        { name: 'Sirius', ra: 6.75, dec: -16.72, mag: -1.46, color: '#ffffff' },
+        { name: 'Canopus', ra: 6.40, dec: -52.70, mag: -0.72, color: '#ffffcc' },
+        { name: 'Arcturus', ra: 14.26, dec: 19.18, mag: -0.05, color: '#ffcc88' },
+        { name: 'Vega', ra: 18.62, dec: 38.78, mag: 0.03, color: '#aaccff' },
+        { name: 'Capella', ra: 5.28, dec: 46.00, mag: 0.08, color: '#ffeeaa' },
+        { name: 'Procyon', ra: 7.66, dec: 5.22, mag: 0.34, color: '#ffffee' },
+        { name: 'Altair', ra: 19.85, dec: 8.87, mag: 0.77, color: '#ffffff' },
+        { name: 'Aldebaran', ra: 4.60, dec: 16.51, mag: 0.85, color: '#ffaa77' },
+        { name: 'Antares', ra: 16.49, dec: -26.43, mag: 1.0, color: '#ff6644' },
+        { name: 'Spica', ra: 13.42, dec: -11.16, mag: 1.0, color: '#aaddff' },
+        { name: 'Pollux', ra: 7.76, dec: 28.03, mag: 1.14, color: '#ffcc99' },
+        { name: 'Fomalhaut', ra: 22.96, dec: -29.62, mag: 1.16, color: '#ffffff' },
+        { name: 'Deneb', ra: 20.69, dec: 45.28, mag: 1.25, color: '#ffffff' },
+        { name: 'Regulus', ra: 10.14, dec: 11.97, mag: 1.35, color: '#aaddff' },
+        { name: 'Polaris', ra: 2.53, dec: 89.26, mag: 2.0, color: '#ffffee' },
+        { name: 'Schedar', ra: 0.68, dec: 56.54, mag: 2.2, color: '#ffcc99' },
+        { name: 'Caph', ra: 0.15, dec: 59.15, mag: 2.3, color: '#ffffff' },
+        { name: 'Navi', ra: 0.95, dec: 60.72, mag: 2.5, color: '#aaddff' },
+        { name: 'Ruchbah', ra: 1.43, dec: 60.24, mag: 2.7, color: '#ffffff' },
+        { name: 'Segin', ra: 1.91, dec: 63.67, mag: 3.4, color: '#aaddff' },
+        { name: 'Alcyone', ra: 3.79, dec: 24.11, mag: 2.9, color: '#aaddff' },
+        { name: 'Atlas', ra: 3.82, dec: 24.05, mag: 3.6, color: '#aaddff' },
+        { name: 'Electra', ra: 3.75, dec: 24.11, mag: 3.7, color: '#aaddff' },
+        { name: 'Maia', ra: 3.76, dec: 24.37, mag: 3.9, color: '#aaddff' },
+        { name: 'Merope', ra: 3.77, dec: 23.95, mag: 4.2, color: '#aaddff' },
+        { name: 'Shaula', ra: 17.56, dec: -37.10, mag: 1.6, color: '#aaddff' },
+        { name: 'Sargas', ra: 17.62, dec: -43.00, mag: 1.9, color: '#ffeeaa' },
+        { name: 'Denebola', ra: 11.82, dec: 14.57, mag: 2.1, color: '#ffffff' },
+        { name: 'Algieba', ra: 10.33, dec: 19.84, mag: 2.0, color: '#ffcc88' },
+        { name: 'Sadr', ra: 20.37, dec: 40.26, mag: 2.2, color: '#ffffaa' },
+        { name: 'Gienah', ra: 20.77, dec: 33.97, mag: 2.5, color: '#ffcc88' },
+        { name: 'Albireo', ra: 19.51, dec: 27.96, mag: 3.1, color: '#ffaa55' },
+    ];
+    
+   // ============================
+    // PLANÈTES (positions approximatives, RA/Dec)
+    // ============================
+    const planetCatalog = [
+        { key: 'mercury', fr: 'Mercure', en: 'Mercury', ar: 'عطارد',   ra: 7.0,  dec:  20, color: '#ffd27f' },
+        { key: 'venus',   fr: 'Vénus',   en: 'Venus',   ar: 'الزهرة',  ra: 8.5,  dec:  10, color: '#ffe4b5' },
+        { key: 'mars',    fr: 'Mars',    en: 'Mars',    ar: 'المريخ',  ra: 5.5,  dec: -15, color: '#ff7043' },
+        { key: 'jupiter', fr: 'Jupiter', en: 'Jupiter', ar: 'المشتري', ra: 12.0, dec:  -5, color: '#fff3e0' },
+        { key: 'saturn',  fr: 'Saturne', en: 'Saturn',  ar: 'زحل',     ra: 14.5, dec:  10, color: '#ffe082' }
+    ];
+
+    // Petites étoiles de fond
+    const backgroundStars = [];
+    for (let i = 0; i < 500; i++) {
+        backgroundStars.push({
+            ra: Math.random() * 24,
+            dec: (Math.random() - 0.5) * 180,
+            mag: 3 + Math.random() * 3,
+            color: '#99999',
+            twinklePhase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 0.5 + Math.random() * 2
+        });
+    }
+    
+    function resizeStarsCanvas() {
+        starsCanvas.width = window.innerWidth;
+        starsCanvas.height = window.innerHeight;
+    }
+    
+    window.addEventListener('resize', resizeStarsCanvas);
+    resizeStarsCanvas();
+    
+    function getLocalSiderealTime(date, lon) {
+        const jd = date.getTime() / 86400000 + 2440587.5;
+        const T = (jd - 2451545.0) / 36525;
+        let gst = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 
+                  0.000387933 * T * T - T * T * T / 38710000;
+        gst = gst % 360;
+        if (gst < 0) gst += 360;
+        let lst = (gst + lon) / 15;
+        if (lst < 0) lst += 24;
+        if (lst >= 24) lst -= 24;
+        return lst;
+    }
+    
+    function raDecToScreen(ra, dec, w, h, lst) {
+        const raOffset = lst * 15;
+        
+        let x = ((ra * 15 - raOffset) % 360);
+        if (x < 0) x += 360;
+        x = (x / 360) * w * 2 - w * 0.5;
+        
+        const y = h / 2 - (dec / 90) * (h / 2) * 0.8;
+        
+        const visible = x >= -50 && x <= w + 50;
+        
+        return { x, y, visible };
+    }
+    
+    function drawStars() {
+        const w = starsCanvas.width;
+        const h = starsCanvas.height;
+        const now = new Date(simulatedNow);
+        
+        let lat = 33.57, lon = -7.58; 
+        try {
+            const country = getSelectedCountry();
+            if (country) {
+                lat = country.lat;
+                lon = country.lon;
+            }
+        } catch (e) {}
+        
+        const lst = getLocalSiderealTime(now, lon);
+
+        starsCtx.fillStyle = '#000000';
+        starsCtx.fillRect(0, 0, w, h);
+        
+        const starOpacity = 1; 
+        const realTime = Date.now() / 1000; 
+        
+        // Étoiles de fond scintillantes
+        backgroundStars.forEach(star => {
+            const { x, y, visible } = raDecToScreen(star.ra, star.dec, w, h, lst);
+            if (!visible) return;
+            
+            const twinkle = 0.5 + 0.5 * Math.sin(realTime * star.twinkleSpeed + star.twinklePhase);
+            const size = Math.max(0.5, (6 - star.mag) * 0.4) * twinkle;
+            const alpha = Math.max(0.1, (6 - star.mag) / 6) * twinkle * starOpacity;
+            
+            starsCtx.beginPath();
+            starsCtx.arc(x, y, size, 0, Math.PI * 2);
+            starsCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            starsCtx.fill();
+        });
+        
+        // Étoiles principales
+        starCatalog.forEach(star => {
+            const { x, y, visible } = raDecToScreen(star.ra, star.dec, w, h, lst);
+            if (!visible) return;
+            
+            const size = Math.max(1.5, (3 - star.mag) * 2);
+            const alpha = Math.min(1, (3 - star.mag) / 4 + 0.5) * starOpacity;
+            
+            if (star.mag < 1.5) {
+                const gradient = starsCtx.createRadialGradient(x, y, 0, x, y, size * 4);
+                gradient.addColorStop(0, star.color);
+                gradient.addColorStop(0.3, `rgba(255, 255, 255, ${alpha * 0.3})`);
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                starsCtx.beginPath();
+                starsCtx.arc(x, y, size * 4, 0, Math.PI * 2);
+                starsCtx.fillStyle = gradient;
+                starsCtx.fill();
+            }
+            
+            starsCtx.beginPath();
+            starsCtx.arc(x, y, size, 0, Math.PI * 2);
+            starsCtx.fillStyle = star.color;
+            starsCtx.globalAlpha = alpha;
+            starsCtx.fill();
+            starsCtx.globalAlpha = 1;
+        });
+
+        // ============================
+        // DESSIN DES PLANÈTES + NOMS
+        // ============================
+        planetCatalog.forEach(planet => {
+            // choix du nom selon la langue
+            let label;
+            if (currentLang === 'ar') label = planet.ar;
+            else if (currentLang === 'en') label = planet.en;
+            else label = planet.fr;
+
+            const { x, y, visible } = raDecToScreen(planet.ra, planet.dec, w, h, lst);
+            if (!visible) return;
+
+            const radius = 5;
+            // disque
+            starsCtx.beginPath();
+            starsCtx.arc(x, y, radius, 0, Math.PI * 2);
+            starsCtx.fillStyle = planet.color;
+            starsCtx.fill();
+
+            // halo
+            const gradient = starsCtx.createRadialGradient(x, y, 0, x, y, radius * 3);
+            gradient.addColorStop(0, planet.color);
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            starsCtx.beginPath();
+            starsCtx.arc(x, y, radius * 3, 0, Math.PI * 2);
+            starsCtx.fillStyle = gradient;
+            starsCtx.fill();
+
+            // texte
+            starsCtx.font = '12px Arial';
+            starsCtx.textAlign = 'left';
+            starsCtx.textBaseline = 'middle';
+
+            const metrics = starsCtx.measureText(label);
+            const padding = 3;
+            const boxW = metrics.width + padding * 2;
+            const boxH = 14;
+
+            const textX = x + radius + 4;
+            const textY = y;
+
+            // fond pour lisibilité
+            starsCtx.fillStyle = 'rgba(0,0,0,0.7)';
+            starsCtx.fillRect(textX - padding, textY - boxH / 2, boxW, boxH);
+
+            starsCtx.fillStyle = '#ffffff';
+            starsCtx.fillText(label, textX, textY);
+        });
+    }
+    
+    function animateStars() {
+        drawStars();
+        requestAnimationFrame(animateStars);
+    }
+    
+    animateStars();
+})();
+
+</script>
+
+</body>
+</html>
